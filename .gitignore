@@ -1,0 +1,5 @@
+game/.godot/
+.work/
+build/
+*.blend1
+*.log
