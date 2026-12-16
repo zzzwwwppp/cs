@@ -51,14 +51,12 @@ func combo_text():
 	return ["","","双杀","三杀","四连击","五连击"][combo] if combo<=5 else str(combo)+" 连击"
 
 func finish(game):
-	var best=null
-	for p in game.players.values():
-		if p.team!=game.victor:continue
-		if not best or p.kills>best.kills or p.kills==best.kills and p.deaths<best.deaths:best=p
+	var best=game.contest.stats.best()
 	if best:
 		mvp="MVP    "+best.nick+"     /     %d 次击败"%best.kills
 		if DisplayServer.get_name()!="headless":show_champion(game,best)
-	var fields={"局数":1,"胜场":int(game.victor==game.me.team),"击败":game.me.kills,"阵亡":game.me.deaths}
+	if not game.contest.participant(game.me) or OS.get_cmdline_user_args().has("--offline-check"):return
+	var fields={"局数":1,"胜场":int(game.contest.won(game.me)),"击败":game.me.kills,"阵亡":game.me.deaths}
 	var mode="练习" if game.solo and not game.squad.offline else "人机" if game.solo else "局域网"
 	for k in fields:saved.set_value(mode,k,saved.get_value(mode,k,0)+fields[k])
 	saved.save("user://record.cfg")
@@ -151,9 +149,11 @@ func radar(ui,full):
 		ui.draw_arc(mid,94,0,TAU,96,ui.LINE,2,true)
 		ui.draw_arc(mid,97,-1.86,-1.28,24,ui.MINT,3,true)
 		ui.label(126,45,"N",12,ui.MILK,ui.display,true)
+	game.contest.targets.radar(ui,mid,zoom,full)
 	var row=0
 	var alive=0
 	for p in game.players.values():
+		if game.contest.personal() and not p.mine:continue
 		if p.team!=me.team:continue
 		if full:
 			var color=ui.MINT if p.hp>0 else ui.MUTED
@@ -178,16 +178,20 @@ func radar(ui,full):
 		ui.label(39,252,net,14,ui.MUTED,ui.bold,false,211)
 		ui.rect(236,32,143,34,Color(ui.INK,.9))
 		ui.rect(236,32,4,34,ui.TEAM[me.team])
-		ui.label(251,55,ui.SIDE[me.team]+"   %d 人存活"%alive,15,ui.MILK,ui.bold)
+		ui.label(251,55,"个人排名    #%d"%(game.contest.ranked().find(me)+1) if game.contest.personal() else ui.SIDE[me.team]+"   %d 人存活"%alive,15,ui.MILK,ui.bold)
 
 func feedback(ui):
 	var game=ui.game
 	var clock=maxi(0,600-int(game.room.round_time))
-	ui.label(640,43,"目标 30",14,ui.MUTED,ui.bold,true)
-	ui.label(640,69,"%02d:%02d"%[clock/60,clock%60] if clock else "加时",21,ui.MILK,ui.display if clock else ui.bold,true)
+	if game.contest.personal():game.contest.individual_hud(ui)
+	elif game.contest.cfg.kind==1:game.contest.hud(ui)
+	else:
+		ui.label(640,43,"目标 "+str(game.contest.cfg.goal()),14,ui.MUTED,ui.bold,true)
+		ui.label(640,69,"%02d:%02d"%[clock/60,clock%60] if clock else "加时",21,ui.MILK,ui.display if clock else ui.bold,true)
 	if warning>0 and game.me.hp>0:
 		ui.draw_arc(CENTER,119.,damage_dir-.43,damage_dir+.43,36,Color(ui.TEAM[0],minf(1,warning*2.)),6.,true)
 	if combo>=2 and chain>2.:
 		ui.rect(548,127,184,43,Color(ui.INK,.85))
 		ui.label(640,157,combo_text(),22,ui.GOLD,ui.bold,true)
 	radar(ui,false)
+	game.contest.targets.hud(ui)

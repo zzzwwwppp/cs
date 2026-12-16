@@ -204,12 +204,14 @@ func glow(at: Vector3,tint: Color) -> void:
 	lamp.position=at
 	district.add_child(lamp)
 
+var sign_font:SystemFont
 func shop_sign(title: String,pos: Vector3,side: int,color: Color,scale_: float) -> void:
 	var signboard := Label3D.new()
-	var typeface := SystemFont.new()
-	typeface.font_names=PackedStringArray(["Microsoft YaHei","SimHei"])
-	typeface.font_weight=800
-	signboard.font=typeface
+	if not sign_font:
+		sign_font=SystemFont.new()
+		sign_font.font_names=PackedStringArray(["Microsoft YaHei","SimHei"])
+		sign_font.font_weight=800
+	signboard.font=sign_font
 	signboard.text=title
 	signboard.modulate=color
 	signboard.font_size=68

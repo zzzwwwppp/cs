@@ -11,6 +11,7 @@ var previous := 3
 var pack := [0,3,22,16,23]
 var armor := 0
 var helmet := 0
+var buy_window:=-1.
 var cash := 3200
 var preferred := 0
 var aim := 0
@@ -30,6 +31,7 @@ var old_item: Node3D
 var victory=false
 var last_input=-1
 var last_order=-1
+var last_click=-1
 var uid: int
 
 func cancel_aim() -> void:

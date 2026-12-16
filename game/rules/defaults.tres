@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/systems/match_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+start = 800
+ceiling = 16000
+win = 3000
+loss = 1500
+extra = 500
+performance = 300
+objective = 500

@@ -1,3 +1,17 @@
+# 跃港行动 2.4 实机图册
+
+Godot 4.6.1，1920 × 1080。点击下表链接查看原图。
+
+| 分类 | 画面 |
+| --- | --- |
+| 创建与大厅 | [创建房间](preview/v24/create_1920x1080.png) · [比赛规则](preview/v24/rules_1920x1080.png) · [房间大厅](preview/v24/lobby_1920x1080.png) |
+| 模式 | [团队竞赛](preview/v24/team_1920x1080.png) · [回合竞技](preview/v24/classic_1920x1080.png) · [个人竞技](preview/v24/personal_1920x1080.png) · [据点争夺](preview/v24/domination_1920x1080.png) · [夺旗](preview/v24/flags_1920x1080.png) · [装备轮换](preview/v24/rotation_1920x1080.png) |
+| 回合与观战 | [购买](preview/v24/buy_1920x1080.png) · [第一人称](preview/v24/spectate_1920x1080.png) · [第三人称](preview/v24/chase_1920x1080.png) · [回合结算](preview/v24/round_1920x1080.png) |
+| 战绩 | [详细计分板](preview/v24/score_1920x1080.png) · [MVP与排名](preview/v24/result_1920x1080.png) · [个人资料](preview/v24/profile_1920x1080.png) |
+
+![夺旗](preview/v24/flags_1920x1080.png)
+![据点](preview/v24/domination_1920x1080.png)
+
 # 跃港行动 2.2 图册
 
 [打开离线展厅](preview/hd/index.html) · [同屏测试](preview/hd/ten.png) · [Blender 网格](preview/hd/blender_mesh.png) · [UV](preview/hd/blender_uv.png)

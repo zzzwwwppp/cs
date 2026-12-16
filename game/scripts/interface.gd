@@ -18,6 +18,11 @@ var bot_count=9
 var grade=1
 var map_pick := 0
 var cards := {}
+var setup=preload("res://scripts/systems/setup_panel.gd").new()
+var desk=preload("res://scripts/systems/lobby_panel.gd").new()
+var lobby_box=LineEdit.new()
+var nick_box=LineEdit.new()
+var ledger=false
 var selection := 0
 var icons := []
 var game
@@ -63,7 +68,7 @@ func _ready() -> void:
 	bold.font_weight = 700
 	display.font_names = PackedStringArray(["Bahnschrift","Arial"])
 	display.font_weight = 800
-	for field in [title_box,address_box,pass_box,name_box]:
+	for field in [title_box,address_box,pass_box,name_box,lobby_box,nick_box]:
 		add_child(field)
 		field.context_menu_enabled = false
 		field.add_theme_font_override("font",font)
@@ -84,7 +89,16 @@ func _ready() -> void:
 		focus.border_width_bottom = 2
 		field.add_theme_stylebox_override("focus",focus)
 		field.size = Vector2(360,54)
-		field.text_submitted.connect(_submit)
+		if field==lobby_box:field.text_submitted.connect(func(_t):do_action("dispatch"))
+		elif field==nick_box:field.text_submitted.connect(func(_t):do_action("rename"))
+		else:field.text_submitted.connect(_submit)
+	lobby_box.position=Vector2(54,613)
+	lobby_box.size=Vector2(302,44)
+	lobby_box.placeholder_text="大厅聊天"
+	lobby_box.max_length=80
+	nick_box.position=Vector2(479,613)
+	nick_box.size=Vector2(201,44)
+	nick_box.max_length=10
 	pass_box.secret=true
 	pass_box.max_length=32
 	pass_box.placeholder_text="房间密码（可留空）"
@@ -113,8 +127,12 @@ func open(name_: String) -> void:
 		game.me.cancel_aim()
 		lens.hide()
 	if name_=="pause": map_pick=game.map_id
+	ledger=false
 	game.prefs.assigning=0
 	page = name_
+	lobby_box.visible=page=="room"
+	nick_box.visible=page=="room"
+	if page=="room" and game.me:nick_box.text=game.me.nick
 	if page!="chat":game.comms.box.hide()
 	game.mouse_grace = .07
 	over = ""
@@ -155,8 +173,9 @@ func escape() -> void:
 		"room":game.leave()
 		"play": open("pause")
 		"pause","shop","chat","wheel": open("play")
-		"people":open("pause")
+		"people","ballot":open("pause")
 		"settings": do_action("save")
+		"setup":do_action("applyrules")
 		"connecting": game.leave()
 		_: open("home")
 
@@ -169,7 +188,10 @@ func do_action(id: String) -> void:
 				selection = entry.id
 				break
 	if id.begins_with("gear"): selection=int(id.substr(4))
+	if id.begins_with("profile_"):game.contest.stats.page=int(id.substr(8))
 	game.prefs.click(id)
+	setup.click(self,id)
+	desk.click(self,id)
 	if id.begins_with("mute_"):game.comms.mute(int(id.substr(5)))
 	if id.begins_with("say_"):
 		game.comms.send(game.comms.QUICK[int(id.substr(4))],true,true)
@@ -180,6 +202,7 @@ func do_action(id: String) -> void:
 	if id.begins_with("vote_"):game.room.event("vote",int(id.substr(5)))
 	if id.begins_with("kick_"):game.room.kick(int(id.substr(5)))
 	match id:
+		"profile":open("profile")
 		"people":open("people")
 		"gallery": get_tree().change_scene_to_file("res://hd_showroom.tscn")
 		"map": game.map_id=(game.map_id+1)%5
@@ -203,6 +226,8 @@ func do_action(id: String) -> void:
 			game.local_ip = game.addresses()
 			open(id)
 		"settings": open("settings")
+		"recommend","repeat","preset","undo","savekit":game.contest.bank.quick(id)
+		"ledger":ledger=not ledger
 		"buy": game.action(100+selection)
 		"mode": game.economy=not game.economy
 		"timer": game.buy_seconds={20:40,40:60,60:120,120:20}[game.buy_seconds]
@@ -213,15 +238,20 @@ func do_action(id: String) -> void:
 			game.save_options()
 			if id=="create":
 				game.room.host(name_box.text,pass_box.text)
+				if game.active:
+					game.squad.level=grade
+					game.squad.resize(setup.bots)
+					game.room.publish()
 			else:
 				game.room.password=pass_box.text
 				game.join_room(address_box.text)
 		"robots":open("robots")
 		"fewer":bot_count=maxi(1,bot_count-1)
-		"more":bot_count=mini(9,bot_count+1)
+		"more":bot_count=mini(game.contest.cfg.cap-1,bot_count+1)
 		"grade":grade=(grade+1)%4
 		"begin_bots":game.skirmish(bot_count,grade)
 		"solo":
+			game.contest.cfg.kind=0
 			game.economy=false
 			game.start_host(true)
 		"leave": game.leave()
@@ -243,6 +273,12 @@ func do_action(id: String) -> void:
 		"quit": get_tree().quit()
 
 func _input(event: InputEvent) -> void:
+	if page=="room" and event is InputEventKey and event.keycode==KEY_ESCAPE and event.pressed:
+		if lobby_box.has_focus() or nick_box.has_focus():
+			lobby_box.release_focus()
+			nick_box.release_focus()
+			get_viewport().set_input_as_handled()
+			return
 	if page=="chat":
 		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
 			open("play")
@@ -360,23 +396,30 @@ func _draw() -> void:
 			button("grade",game.squad.LEVELS[grade]+"    ›",633,270,260,49)
 			label(385,374,"地图",22,MILK,bold)
 			button("map",game.arena.TITLES[game.map_id]+"   ›",633,339,260,49)
-			label(385,435,"自动分队    /    率先获得 30 分    /    3 秒复活",18,MUTED)
+			button("configure",game.contest.cfg.NAMES[game.contest.cfg.kind]+"    /    模式与规则    ›",385,404,508,48)
 			button("back","返回",385,470,150,56)
 			button("begin_bots","开始对战",551,470,342,56,true)
 		"room":room_page()
+		"ballot":desk.voting(self)
 		"loading":loading_page()
 		"people":people()
+		"profile":game.contest.stats.profile(self)
 		"play","chat","wheel":
 			hud()
 			game.comms.draw(self)
+			if game.contest.paused:
+				rect(435,276,410,77,Color(INK,.95))
+				label(640,326,"房主已暂停比赛",27,GOLD,bold,true)
+			if game.room.poll:label(640,524,"投票进行中    /    Esc 查看",17,GOLD,bold,true)
 			if page=="play" and game.prefs.held(KEY_M):overlay.radar(self,true)
 			if page=="play" and game.prefs.held(KEY_TAB):board()
 		"shop": shop()
 		"settings": settings()
+		"setup":setup.draw(self)
 		"pause": paused()
 		"end": result()
 	if ttl>0 and not (page=="play" and (game.prefs.held(KEY_M) or game.prefs.held(KEY_TAB))) and page in ["host","join","home","play","shop","room"]:
-		var y := 106 if page=="play" else 663
+		var y := (181 if game.contest.cfg.kind else 106) if page=="play" else (137 if page=="shop" else 663)
 		var width := bold.get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+54
 		rect(640-width/2,y-25,width,39,Color(INK,0.92))
 		rect(640-width/2,y-25,4,39,GOLD)
@@ -388,7 +431,7 @@ func lobby() -> void:
 	poly([Vector2(610,0),Vector2(612,0),Vector2(495,720),Vector2(493,720)],Color(MILK,0.59))
 	for i in 11:
 		stripe(80+i*14,659,8,11,LINE)
-	label(368,670,"v 2.3",16,MUTED,display)
+	label(368,670,"v 2.4",16,MUTED,display)
 	if page=="home" or page=="host":
 		map_card(game.map_id,956,530,"map")
 	if page=="home":
@@ -396,14 +439,15 @@ func lobby() -> void:
 		label(147,105,"P O R T    S H I F T",24,GOLD,display)
 		label(74,206,"跃港行动",83,MILK,bold,false,390)
 		rect(80,246,24,4,GOLD)
-		label(119,254,"局域网联机     /     2 – 10 人     /     30 分制",17,MUTED,bold)
+		label(119,254,"局域网联机     /     2 – 10 人     /     六种模式",17,MUTED,bold)
 		button("host","创建房间",80,311,360,65,true,"plus")
 		button("join","加入房间",80,388,360,65,false,"link")
 		button("solo","单人练习",80,465,174,65)
 		button("robots","人机对战",266,465,174,65)
 		button("settings","设置",80,551,174,48)
 		button("quit","退出游戏",266,551,174,48)
-		button("gallery","3D 模型展厅",80,610,360,36)
+		button("gallery","3D 模型展厅",80,610,174,38)
+		button("profile","个人资料",266,610,174,38)
 	else:
 		var heading := "创建房间" if page=="host" else ("加入房间" if page=="join" else "正在连接")
 		label(80,108,"跃港行动    /    局域网",18,GOLD,bold)
@@ -417,11 +461,14 @@ func lobby() -> void:
 			rect(625,125,458,331,Color(INK,.96))
 			label(671,199,"房间名称",19,MUTED,bold)
 			label(671,312,"访问密码",19,MUTED,bold)
-			label(671,422,"进入大厅后可添加机器人与投票选图",16,MINT)
+			button("configure",game.contest.cfg.NAMES[game.contest.cfg.kind]+"    /    模式与规则    ›",671,397,360,47,true)
 			label(80,359,"本机局域网 IP",18,MUTED,bold)
 			label(80,403,game.local_ip,27,MINT,display,false,383)
-			button("mode","经济模式" if game.economy else "免费竞赛",80,421,128,48,true)
-			if game.economy:
+			if game.contest.cfg.kind in [1,5]:
+				label(80,456,"回合经济" if game.contest.cfg.kind==1 else "轮换装备  /  禁止购买",20, GOLD,bold)
+			else:button("mode","经济模式" if game.economy else "免费竞赛",80,421,128,48,true)
+			if game.contest.cfg.kind in [1,5]:pass
+			elif game.economy:
 				button("timer",str(game.buy_seconds)+" 秒",214,421,108,48)
 				button("bonus","+"+str(game.reward),328,421,112,48)
 				label(218,486,"购买时限          击败奖励",13,MUTED)
@@ -492,6 +539,8 @@ func paused() -> void:
 	if game.server and (not game.solo or game.squad.offline):
 		bot_options(938,493)
 		if game.room.enabled:button("waiting","返回大厅",938,554,292,48)
+	if game.room.enabled:button("ballot","对局投票",66,305,235,55)
+	if game.server:button("timeout","恢复比赛" if game.contest.paused else "暂停比赛",66,231,235,55,game.contest.paused)
 	var room: String = "人机对战" if game.squad.offline else "单人练习" if game.solo else ("房主 IP   "+game.local_ip if game.server else "已连接局域网房间")
 	label(408,214,room,20,MINT,bold,false,464)
 	label(408,260,"WASD 移动      空格 跳跃      Shift 加速      Ctrl 下蹲",17,MILK,font,false,465)
@@ -503,9 +552,15 @@ func paused() -> void:
 
 func result() -> void:
 	var win: int = game.victor
-	modal("练习完成" if game.solo and not game.squad.offline else SIDE[win]+"获胜")
+	modal("个人排名" if game.contest.personal() else "练习完成" if game.solo and not game.squad.offline else SIDE[win]+"获胜")
 	overlay.draw_podium(self)
-	label(640,274,"%02d   /   %02d"%game.score,68,GOLD,display,true)
+	game.contest.stats.result(self)
+	if game.contest.personal():
+		var ranks=game.contest.ranked()
+		for i in mini(3,ranks.size()):
+			var p=ranks[i]
+			label(640,211+i*42,"#%d    %s     %d 分"%[i+1,p.nick,p.kills],22,GOLD if i==0 else MILK,bold,true)
+	else:label(640,274,"%02d   /   %02d"%game.score,68,GOLD,display,true)
 	label(640,373,overlay.mvp,20,MINT,bold,true,436)
 	label(640,331,"个人击败   %d         阵亡   %d"%[game.me.kills,game.me.deaths],21,MILK,bold,true)
 	if game.server:
@@ -576,13 +631,15 @@ func hud() -> void:
 		label(935,671,p.spec.sight_text() if p.slot<15 else "左键使用",15,MUTED,bold)
 		label(1103,661,"%02d"%p.ammo[p.slot] if p.slot!=22 else "∞",39,GOLD,bold)
 		label(1163,658,"/ %02d"%p.spec.capacity if p.slot!=22 else "",24,MUTED,display)
-		if not p.aim:
+		if not p.aim and game.contest.cfg.kind!=5:
 			rect(34,530,259,34,Color(INK,.8))
 			label(51,553,"B    装备补给    /    "+("₵ %d"%p.cash if game.economy else "免费"),16,GOLD,bold)
 			var key: int=game.field.nearest(p)
 			if key>=0:
 				rect(506,451,268,44,INK)
 				label(640,480,"E    拾取   "+DB.item(game.field.entries[key].id).title,19,GOLD,bold,true)
+	elif game.contest.cfg.kind==1 or game.contest.observers.has(p.uid):
+		game.contest.watch.draw(self)
 	else:
 		rect(0,300,1280,120,Color(INK,0.86))
 		label(640,351,"已被击败",31,MILK,bold,true)
@@ -595,37 +652,16 @@ func hud() -> void:
 
 
 func board() -> void:
-	rect(210,115,860,488,Color(INK,0.96))
-	label(247,164,"对局计分板    /    %d 人在线"%game.players.size(),24,MILK,bold)
-	var mode="练习" if game.solo and not game.squad.offline else "人机" if game.solo else "局域网"
-	var record=overlay.saved
-	label(247,556,mode+"累计    %d 胜 / %d 局       击败 %d    阵亡 %d"%[record.get_value(mode,"胜场",0),record.get_value(mode,"局数",0),record.get_value(mode,"击败",0),record.get_value(mode,"阵亡",0)],17,MUTED)
-	label(247,582,"Y 全体    U 队伍    C 快捷标记    M 地图    Esc 玩家管理",15,MINT)
-	for team in 2:
-		var x := 244+team*411
-		rect(x,187,379,44,TEAM[team])
-		label(x+16,216,SIDE[team],19,MILK,bold)
-		label(x+160,216,"生命",16,MILK,bold)
-		label(x+233,216,"击败       阵亡",17,MILK,bold)
-		var y := 271
-		for p in game.players.values():
-			if p.team!=team:
-				continue
-			label(x+16,y,("[BOT] " if p.uid<0 else "")+p.nick+("  ·  我" if p.mine else ""),18,GOLD if p.mine else MILK,bold,false,141)
-			label(x+251,y,str(p.kills),20,MILK,display,true)
-			label(x+326,y,str(p.deaths),20,MUTED,display,true)
-			rect(x,y+13,379,1,LINE)
-			label(x+178,y,str(p.hp) if p.hp>0 else "×",14,MINT if p.hp>0 else MUTED,bold,true)
-			y+=46
+	game.contest.stats.draw_board(self)
 
 func shop() -> void:
 	var p: Pilot = game.me
 	var spec := DB.item(selection)
 	rect(0,0,1280,720,Color(INK,.75))
-	rect(46,44,1188,632,INK)
+	rect(46,44,1188,652,INK)
 	rect(46,44,9,70,GOLD)
 	label(79,95,"装备补给",33,MILK,bold)
-	label(267,91,"经济模式    /    剩余 %d 秒"%ceili(game.buy_left) if game.economy else "团队死亡竞赛    /    免费选择",18,MUTED,bold)
+	label(267,91,"经济模式    /    剩余 %d 秒"%ceili(game.contest.bank.left(p)) if game.economy else game.contest.cfg.NAMES[game.contest.cfg.kind]+"    /    免费选择",18,MUTED,bold)
 	label(843,91,"余额   ₵ %d"%p.cash if game.economy else "复活保留选择",20,MINT,bold)
 	button("resume","返回  B",1080,62,120,45)
 	rect(80,125,1120,1,LINE)
@@ -665,6 +701,8 @@ func shop() -> void:
 	for i in 5:
 		var id: int=p.pack[i]
 		label(89+i*222,636,str(i+1)+"    "+(DB.item(id).title if id>=0 else "空栏位"),18,GOLD if p.slot==id else MUTED,bold)
+	game.contest.bank.draw(self)
+
 func map_card(id: int,x: float,y: float,key: String) -> void:
 	var path := "res://cards/%d.jpg"%id
 	if not cards.has(id) and ResourceLoader.exists(path): cards[id]=load(path)
@@ -701,8 +739,8 @@ func discover_page():
 		label(570,y+25,r.name,18,MILK,bold,false,208)
 		label(570,y+50,r.owner,15,MUTED,font,false,208)
 		label(792,y+25,game.arena.TITLES[r.map],17,MILK)
-		label(792,y+50,"经济模式" if r.paid else "免费竞赛",15,MUTED)
-		label(941,y+38,str(r.total)+"/10",17,MILK)
+		label(792,y+50,game.contest.cfg.NAMES[r.kind],15,MUTED)
+		label(941,y+38,str(r.total)+"/"+str(r.cap),17,MILK)
 		label(1014,y+38,str(r.ping)+" ms",15,MINT)
 		label(1115,y+25,"有密码" if r.locked else "公开",15,GOLD)
 		label(1115,y+50,"大厅" if r.state=="room" else "对局中",15,MUTED)
@@ -710,41 +748,7 @@ func discover_page():
 	if rooms.size()>5+offset_rooms:button("more_rooms","下页",1090,552,105,43)
 
 func room_page():
-	var room=game.room
-	rect(0,0,1280,720,Color(INK,.87))
-	rect(70,54,9,44,GOLD)
-	label(100,90,room.title,34,MILK,bold,false,427)
-	label(550,88,("经济模式" if game.economy else "团队竞赛")+"   ·   %d / 10"%game.players.size(),20,MINT,bold)
-	if game.server:label(815,88,game.local_ip,17,MUTED,display,false,390)
-	var counts=[0,0]
-	for side in 2:
-		var x=70+381*side
-		rect(x,132,361,372,Color(INK,.93))
-		rect(x,132,361,4,TEAM[side])
-		label(x+18,171,SIDE[side],24,MILK,bold)
-		button("red" if side==0 else "blue","已加入" if game.me.team==side else "加入",x+248,144,90,37,game.me.team==side)
-	for p in game.players.values():
-		var x=70+381*p.team
-		var y=193+61*counts[p.team]
-		counts[p.team]+=1
-		rect(x+11,y,338,54,PANEL)
-		label(x+25,y+35,("◆ " if p.mine else "")+p.nick,19,GOLD if p.mine else MILK,bold,false,166)
-		var note="BOT" if p.uid<0 else ("房主" if p.uid==1 else ("已准备" if room.ready_list.get(p.uid,false) else "未准备"))
-		label(x+205,y+34,note,16,MINT if note!="未准备" else MUTED)
-		if game.server and p.uid>1:button("kick_"+str(p.uid),"移除",x+278,y+9,64,36)
-	rect(832,132,375,372,INK)
-	label(854,174,"地图投票",24,MILK,bold)
-	label(1045,173,"平票优先当前图",15,MUTED)
-	for i in 5:
-		var y=193+i*61
-		var own=room.votes.get(game.me.uid)==i
-		button("vote_"+str(i),("●  " if game.map_id==i else "")+game.arena.TITLES[i],852,y,249,53,own)
-		label(1147,y+34,str(room.votes.values().count(i))+" 票",17,GOLD,bold,true)
-	if game.server:bot_options(70,532)
-	label(420,562,"开局自动平衡队伍    /    真人优先入场",17,MUTED)
-	button("leave","关闭房间" if game.server else "离开大厅",70,612,247,57)
-	if game.server:button("start","开始对局",832,593,375,70,true)
-	else:button("ready","取消准备" if room.ready_list.get(game.me.uid,false) else "准备",832,593,375,70,true)
+	desk.draw(self)
 
 func loading_page():
 	var room=game.room

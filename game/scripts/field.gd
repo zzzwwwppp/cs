@@ -64,7 +64,7 @@ func make_zone(node: Node3D, id: int, seed_id: int) -> void:
 	dots.transform_format = MultiMesh.TRANSFORM_3D
 	dots.use_colors = true
 	dots.mesh = sphere
-	dots.instance_count = 16 if game.options.quality==0 else 30
+	dots.instance_count = 16 if id!=16 and game.options.quality==0 else 30
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_id
 	var spec := DB.item(id)
@@ -138,7 +138,7 @@ func affect(e: Dictionary) -> void:
 	for p in targets:
 		if game.victor>=0: return
 		var pilot: bool = p is CharacterBody3D
-		if pilot and (p.hp<=0 or p.team==owner.team and e.id!=17): continue
+		if pilot and (p.hp<=0 or not game.contest.opponent(p,owner) and not game.contest.cfg.friendly and e.id!=17): continue
 		if not pilot and not p.visible: continue
 		var dest: Vector3 = p.eye() if pilot else p.position+Vector3.UP
 		if dest.distance_to(e.pos)>spec.radius or trace(e.pos,dest): continue

@@ -1,4 +1,4 @@
-# 跃港行动 2.2 美术资源与许可记录
+# 跃港行动 2.4 美术资源与许可记录
 
 | 范围 | 来源 | 许可与使用说明 |
 | --- | --- | --- |
@@ -16,3 +16,8 @@
 
 - game/scripts/sound.gd 在本地用波形和噪声合成效果声、环境声与交互提示。中文播报由系统语音运行时合成，分发包未包含系统语音文件。没有下载第三方音效。
 - game/navigation 下的导航网格与俯视图由 game/tests/navigation23.gd 从现有地图碰撞数据生成。角色庆祝和步态由程序驱动原骨架，未更换美术资源。
+
+## 2.4 目标和头像
+
+- game/scripts/systems/targets.gd 在运行时绘制据点、基地和飘动的双色旗。五张地图的点位独立存放在 game/rules 内。
+- game/portraits 下的四张头像由 game/tests/portraits24.gd 在 Godot 中拍摄项目原有角色。preview/v24 为本机游戏画面。未新增第三方素材。

@@ -27,7 +27,8 @@ func human_count()->int:
 
 func balance()->int:
 	var count=[0,0]
-	for p in game.players.values():count[p.team]+=1
+	for p in game.players.values():
+		if not game.contest.observers.has(p.uid):count[p.team]+=1
 	return 0 if count[0]<=count[1] else 1
 
 func remove_one(team: int=-1):
@@ -40,11 +41,11 @@ func remove_one(team: int=-1):
 	if not game.solo:game.disappear.rpc(which)
 
 func vacancy():
-	if game.players.size()>=10 and brains.size():remove_one(1-balance())
+	if game.players.size()>=game.contest.cfg.cap and brains.size():remove_one(1-balance())
 
 func resize(count:int):
 	if not game.server:return
-	desired=clampi(human_count()+count,human_count(),10) if count>0 else 0
+	desired=clampi(human_count()+count,human_count(),game.contest.cfg.cap) if count>0 else 0
 	fill()
 
 func fill():
@@ -73,6 +74,7 @@ func fill():
 		brains[key]={"agent":agent,"scan":.019*posmod(serial,8),"seen":0,"fire_in":0.,"blind":0.,"stuck":0.,"life":-1,"error":Vector2.ZERO,"last":pos,"goal":pos,"memory":0.,"check":.7,"route":0,"turn":0.}
 		if not game.solo:
 			game.appear.rpc(key,label,team,pos,game.next_life)
+		game.contest.join(p)
 	if not game.solo and human_count()>1:game._publish(true)
 
 func walk_to(p,b,point:Vector3):
@@ -82,6 +84,7 @@ func walk_to(p,b,point:Vector3):
 
 func patrol(p,b):
 	var sign_=1 if p.team==0 else -1
+	if game.contest.state.swapped:sign_=-sign_
 	var dest=Vector3(rng.randf_range(-10,10),0,sign_*rng.randf_range(-14.,3.))
 	if b.route==0 and posmod(-p.uid,4)==0:
 		dest=HIGH[game.map_id]
@@ -91,7 +94,7 @@ func patrol(p,b):
 	walk_to(p,b,NavigationServer3D.map_get_closest_point(map,dest))
 
 func visible_enemy(p,q)->bool:
-	if q.hp<=0 or q.team==p.team:return false
+	if q.hp<=0 or not game.contest.opponent(p,q):return false
 	var a=p.eye()
 	var target=q.position+Vector3.UP*(.91 if q.duck else 1.28)
 	var d=target-a
@@ -122,14 +125,14 @@ func observe(p,b):
 	b.focus=choice.position+Vector3.UP*(.91 if choice.duck else 1.28)
 	b.memory=1.4
 	b.error=Vector2(rng.randfn(),rng.randfn())*[.064,.038,.023,.013][level]
-	if nearest>65. and b.goal.distance_squared_to(choice.position)>7.:
+	if game.contest.cfg.kind not in [3,4] and nearest>65. and b.goal.distance_squared_to(choice.position)>7.:
 		walk_to(p,b,choice.position)
 
 func tick(dt):
 	if quiet or brains.is_empty():return
 	var start=Time.get_ticks_usec()
 	for key in brains:
-		if game.victor>=0:break
+		if not game.contest.fighting():break
 		var p=game.players.get(key)
 		if p==null or p.hp<=0:continue
 		var b=brains[key]
@@ -147,6 +150,11 @@ func tick(dt):
 			b.stuck=0.
 			b.check=.75
 			if not route_test:patrol(p,b)
+		if game.contest.cfg.kind==1 and p.cooldown<=0 and p.pack[4]==20 and p.ammo[20]>0 and p.armor==0:
+			if p.slot!=20:game._equip(p,20)
+			else:
+				game._fire(p)
+				game._equip(p,p.preferred)
 		b.scan-=dt
 		b.fire_in-=dt
 		b.blind-=dt
@@ -157,17 +165,19 @@ func tick(dt):
 		elif b.scan<=0 and not route_test:
 			b.scan=.135+rng.randf_range(0,.034)
 			observe(p,b)
+		var goal=game.contest.bot_goal(p) if not route_test else null
+		if goal!=null and b.goal.distance_squared_to(goal)>.8:walk_to(p,b,goal)
 		var waypoint=agent.get_next_path_position()
-		if agent.is_navigation_finished() and not route_test and not b.seen:
+		if agent.is_navigation_finished() and not route_test and not b.seen and goal==null:
 			patrol(p,b)
 		var move=waypoint-p.position
 		move.y=0.
 		move=move.normalized()
-		if route_test and agent.is_navigation_finished():move=Vector3.ZERO
+		if (route_test or goal!=null) and agent.is_navigation_finished():move=Vector3.ZERO
 		var look=move
 		if b.memory>0 and not route_test:
 			look=p.eye().direction_to(b.focus)
-			if b.seen and p.eye().distance_to(b.focus)<8.:
+			if goal==null and b.seen and p.eye().distance_to(b.focus)<8.:
 				move=Vector3.ZERO
 		var turn=[2.65,3.6,4.9,6.2][level]*dt
 		var angle=atan2(-look.x,-look.z)+b.error.x if look.length_squared()>.01 else p.rotation.y
@@ -190,6 +200,9 @@ func tick(dt):
 		if b.stuck>0:
 			move=move.rotated(Vector3.UP,1.1 if posmod(key,2)==0 else -1.1)
 		var pace=5.45 if not b.seen else 3.85
+		if game.contest.cfg.kind==4:
+			var carrying=game.contest.state.flags[1-p.team].carrier==p.uid
+			if carrying or not b.seen or posmod(key,3)!=0:pace=8.5
 		if b.blind>0:pace=1.3
 		var prev=p.position
 		p.velocity.x=move_toward(p.velocity.x,move.x*pace,48.*dt)

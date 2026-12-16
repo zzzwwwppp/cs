@@ -1,6 +1,6 @@
 extends Node
 const PORT=27817
-const PROTOCOL="PS23.1"
+const PROTOCOL="PS24.1"
 var game
 var title="跃港行动"
 var password=""
@@ -26,6 +26,10 @@ var loaded_scene
 var nonce=0
 var blocked={}
 var protocol=PROTOCOL
+var poll={}
+var poll_time=0.
+var lobby_tick=0.
+var latencies={}
 
 func setup(parent):
 	game=parent
@@ -52,7 +56,8 @@ func auth(id:int,data:PackedByteArray):
 	if game.server:
 		if not challenges.has(id):return
 		var reply="OK"
-		if s.get_slice("|",0)!=PROTOCOL:reply="网络版本不一致，请使用 V2.3"
+		if s.get_slice("|",0)!=PROTOCOL:reply="网络版本不一致，请使用 V2.4"
+		elif enabled and (game.victor>=0 and phase!="room" or (phase!="room" and not game.contest.cfg.join) or game.squad.human_count()>=game.contest.cfg.cap):reply="房间已满或当前阶段禁止加入"
 		elif s.get_slice("|",1)!=(challenges[id]+password).sha256_text():reply="房间密码错误"
 		challenges.erase(id)
 		multiplayer.send_auth(id,reply.to_utf8_buffer())
@@ -84,6 +89,8 @@ func reset():
 	challenges.clear()
 	loaded.clear()
 	blocked.clear()
+	poll.clear()
+	latencies.clear()
 	pending=""
 	loaded_scene=null
 	auto_back=0
@@ -136,22 +143,27 @@ func network(dt):
 		var data=raw.get_string_from_utf8()
 		if game.server:
 			if not data.begins_with("PortShift?") or not data.substr(10).is_valid_int():continue
-			var info=[PROTOCOL,data.substr(10),title,game.me.nick,game.map_id,game.economy,game.players.size(),not password.is_empty(),phase,game.squad.brains.size()]
+			var info=[PROTOCOL,data.substr(10),title,game.me.nick,game.map_id,game.economy,game.players.size(),not password.is_empty(),phase,game.squad.brains.size(),game.contest.cfg.kind,game.contest.cfg.cap]
 			socket.set_dest_address(ip,socket.get_packet_port())
 			socket.put_packet(JSON.stringify(info).to_utf8_buffer())
 		elif data.begins_with("["):
 			var r=JSON.parse_string(data)
-			if not r is Array or r.size()!=10 or r[0]!=PROTOCOL or r[1]!=token:continue
-			if typeof(r[4])!=TYPE_FLOAT or typeof(r[6])!=TYPE_FLOAT or typeof(r[9])!=TYPE_FLOAT:continue
+			if not r is Array or r.size()!=12 or r[0]!=PROTOCOL or r[1]!=token:continue
+			if typeof(r[4])!=TYPE_FLOAT or typeof(r[6])!=TYPE_FLOAT or typeof(r[9])!=TYPE_FLOAT or typeof(r[10])!=TYPE_FLOAT or typeof(r[11])!=TYPE_FLOAT:continue
 			var label=str(r[2]).left(18)
 			if ip=="127.0.0.1" and rooms.values().any(func(v):return v.name==label and game.local_ip.contains(v.ip)):continue
 			if game.local_ip.contains(ip):rooms.erase("127.0.0.1")
 			if rooms.size()<48 or rooms.has(ip):
-				rooms[ip]={"ip":ip,"name":label,"owner":str(r[3]).left(10),"map":clampi(int(r[4]),0,4),"paid":bool(r[5]),"total":int(r[6]),"locked":bool(r[7]),"state":str(r[8]),"bots":int(r[9]),"ping":maxi(1,now-int(token)),"stamp":now}
+				rooms[ip]={"ip":ip,"name":label,"owner":str(r[3]).left(10),"map":clampi(int(r[4]),0,4),"paid":bool(r[5]),"total":int(r[6]),"locked":bool(r[7]),"state":str(r[8]),"bots":int(r[9]),"kind":clampi(int(r[10]),0,5),"cap":clampi(int(r[11]),2,10),"ping":maxi(1,now-int(token)),"stamp":now}
 
 func wait_room():
 	if not game.server:return
 	phase="room"
+	game.contest.clear()
+	game.victor=-1
+	game.field.reset()
+	game.effects.reset()
+	poll.clear()
 	auto_back=0
 	pending=""
 	loaded_scene=null
@@ -163,24 +175,36 @@ func wait_room():
 
 func publish():
 	if not game.server or game.solo or not enabled:return
+	game.contest.share()
 	var sides={}
-	for p in game.players.values():sides[p.uid]=p.team
-	status.rpc(title,phase,ready_list,votes,sides,game.squad.level,game.squad.desired,round_time,countdown)
+	for p in game.players.values():
+		sides[p.uid]=[p.team,p.nick]
+		if p.uid>1 and multiplayer.get_peers().has(p.uid):
+			var peer=multiplayer.multiplayer_peer.get_peer(p.uid)
+			if peer:latencies[p.uid]=peer.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
+	status.rpc(title,phase,ready_list,votes,sides,game.squad.level,game.squad.desired,round_time,countdown,poll,latencies,game.map_id)
 
 @rpc("authority","call_remote","reliable")
-func status(label:String,state:String,flags:Dictionary,ballot:Dictionary,sides:Dictionary,grade:int,total:int,clock:float,left:float):
+func status(label:String,state:String,flags:Dictionary,ballot:Dictionary,sides:Dictionary,grade:int,total:int,clock:float,left:float,proposals:Dictionary,ping:Dictionary,map:int):
 	enabled=true
 	title=label
 	phase=state
 	ready_list=flags
 	votes=ballot
+	poll=proposals
+	latencies=ping
 	game.squad.level=grade
 	game.squad.desired=total
 	round_time=clock
 	countdown=left
 	for id in sides:
-		if game.players.has(id):game.players[id].change_side(sides[id])
-	if phase=="room":
+		if game.players.has(id):
+			game.players[id].change_side(sides[id][0])
+			game.players[id].nick=sides[id][1]
+	if phase=="room" and game.ui.page!="room":
+		game.map_id=map
+		game.victor=-1
+		game.field.reset()
 		game.sound.ambience(-1)
 		game.ui.open("room")
 	if phase=="loading":game.ui.open("loading")
@@ -195,6 +219,8 @@ func departed(id):
 	ready_list.erase(id)
 	votes.erase(id)
 	loaded.erase(id)
+	poll.erase(id)
+	latencies.erase(id)
 	blocked.erase(id)
 	if enabled:publish.call_deferred()
 
@@ -204,37 +230,61 @@ func event(cmd:String,value:=0):
 
 @rpc("any_peer","call_remote","reliable")
 func request(cmd:String,value:int):
-	if not game.server or phase!="room":return
+	if not game.server or phase not in ["room","play"]:return
 	var id=multiplayer.get_remote_sender_id()
 	if id>1 and game.players.has(id):accept_event(id,cmd,value)
 
 func accept_event(id,cmd,value):
 	if not enabled:return
+	if phase=="play":
+		if game.victor>=0 or cmd not in ["restart","map","mode"] or id in game.contest.observers:return
+		if cmd=="map" and value not in range(5):return
+		if cmd=="mode" and value not in range(6):return
+		if poll.is_empty():poll_time=30.
+		var option=cmd+str(value)
+		poll[id]=option
+		var voters=0
+		for p in game.players.values():
+			if p.uid>0 and not game.contest.observers.has(p.uid):voters+=1
+		if poll.values().count(option)>voters/2:
+			if cmd=="mode":game.contest.cfg.kind=value
+			begin(value if cmd=="map" else game.map_id)
+		else:publish()
+		return
+	if phase!="room":return
 	match cmd:
+		"watch":
+			if game.contest.cfg.watch:game.contest.observers[id]=true
+			if id>1:ready_list[id]=false
 		"ready":ready_list[id]=not ready_list.get(id,false)
 		"vote":
 			if value in range(5):votes[id]=value
 		"side":
 			if value not in [0,1]:return
 			var player=game.players[id]
-			if player.team==value:return
+			if player.team==value and not game.contest.observers.has(id):return
 			var count=0
 			var replacement=null
 			for p in game.players.values():
-				if p.team==value:
+				if p.team==value and not game.contest.observers.has(p.uid):
 					count+=1
 					if p.uid<0:replacement=p
 			if count>=5 and not replacement:return
-			if replacement:replacement.change_side(player.team)
+			game.contest.observers.erase(id)
+			if replacement and (player.team!=value or count>=5):replacement.change_side(1-value)
 			player.change_side(value)
 	publish()
 
 func balance():
 	var roster=[[],[]]
-	for p in game.players.values():roster[p.team].append(p)
+	for p in game.players.values():
+		if not game.contest.observers.has(p.uid):roster[p.team].append(p)
 	var side=0 if roster[0].size()>roster[1].size() else 1
 	while roster[side].size()-roster[1-side].size()>1:
-		var p=roster[side].pop_back()
+		var p=roster[side].back()
+		for member in roster[side]:
+			if member.uid<0:p=member
+		roster[side].erase(p)
 		p.change_side(1-side)
 		roster[1-side].append(p)
 
@@ -252,10 +302,15 @@ func expel():
 func begin(level:=-1):
 	if not game.server or phase=="loading":return
 	if phase=="room":
+		if game.players.size()-game.contest.observers.size()<1 or (game.contest.cfg.kind and game.players.size()-game.contest.observers.size()<2):
+			game.ui.notice("至少需要两名参赛者，可加入机器人")
+			return
 		for id in game.players:
-			if id>1 and not ready_list.get(id,false):
+			if id>1 and not game.contest.observers.has(id) and not ready_list.get(id,false):
 				game.ui.notice("请等待所有队员准备")
 				return
+	poll.clear()
+	game.contest.paused=false
 	balance()
 	target=level if level>=0 else game.map_id
 	if level<0:
@@ -321,11 +376,42 @@ func load_tick(dt):
 func _process(dt):
 	network(dt)
 	if not game.active:return
+	if phase=="room" and game.server:
+		lobby_tick-=dt
+		if lobby_tick<=0:
+			lobby_tick=2.
+			publish()
+	if not poll.is_empty() and game.server:
+		poll_time-=dt
+		if poll_time<=0:
+			poll.clear()
+			publish()
 	if phase=="loading":
 		if not game.server:countdown=maxf(0,countdown-dt)
 		load_tick(dt)
-	elif phase=="play" and game.victor<0:
+	elif phase=="play" and game.victor<0 and not game.contest.paused:
 		round_time+=dt
 	elif phase=="play" and enabled and game.server and auto_back>0:
 		auto_back-=dt
 		if auto_back<=0:wait_room()
+func rename_me(text:String):
+	if not text.strip_edges():return
+	if game.server:set_label(1,text)
+	else:rename_request.rpc_id(1,text)
+@rpc("any_peer","call_remote","reliable")
+func rename_request(text:String):
+	if game.server:set_label(multiplayer.get_remote_sender_id(),text)
+func set_label(id,text):
+	if phase!="room" or not game.players.has(id):return
+	var clean=text.strip_edges().replace("\n","").replace("\r","").replace("\t","").left(10)
+	if not clean:return
+	for p in game.players.values():
+		if p.uid!=id and p.nick==clean:return
+	game.players[id].nick=clean
+	publish()
+func pause_match():
+	if not game.server or phase!="play" or game.victor>=0:return
+	game.contest.paused=not game.contest.paused
+	game.tap=false
+	game.jump=false
+	game.contest.share()

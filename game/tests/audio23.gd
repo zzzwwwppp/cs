@@ -15,5 +15,7 @@ func run():
 	for n in 140:await physics_frame
 	g.leave()
 	g.queue_free()
-	for i in 20:await process_frame
+	for i in 20:
+		OS.delay_msec(10)
+		await process_frame
 	quit(0)

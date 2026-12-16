@@ -1,37 +1,59 @@
-# 跃港行动 · Port Shift 2.3
+# 跃港行动 · Port Shift 2.4
 
 Godot 4.6.1 + GDScript 原创局域网第一人称竞技游戏。Windows x64，兼容 OpenGL。运行时无需外网、账号或开发工具。
 
-![主菜单](preview/v23/home_1920x1080.png)
+![回合竞技](preview/v24/classic_1920x1080.png)
 
 在主菜单点击 **3D 模型展厅**。使用左键拖动、滚轮缩放，切换四名角色、两套手套、15 款装备及角色动作。按 Esc 返回。也可直接用浏览器打开 [同机位实拍对比和完整图册](preview/hd/index.html)，在“检视与开镜”中播放实机序列。
 
 ## 开始游戏
 
-本机可双击 `build/PortShift-V2.3.exe`。分发 `build/PortShift-V2.3-Win64.zip` 后请先解压。源码工程通过 Godot 导入 `game/project.godot`，完成导入后按 F5。联机需要双方都用 V2.3。
+本机可双击 `build/PortShift-V2.4.exe`。分发 `build/PortShift-V2.4-Win64.zip` 后请先解压。源码工程通过 Godot 导入 `game/project.godot`，完成导入后按 F5。联机需要双方都用 V2.4。
 
-- **一个人玩**。点击「人机对战」，选地图、1～9 名机器人和难度。9 名机器人对应单人 5v5。原来的「单人练习」保留训练靶。
-- **局域网一起玩**。房主选择「创建房间」，可设置名字、密码、免费或经济模式。队友在「加入房间」双击自动搜索结果，有密码时先填入口令。也可以填写房主 IPv4。同机测试可用 127.0.0.1。可信专用网络需允许 UDP 27816 对战和 27817 搜索。
+- **一个人玩**。点击「人机对战」，选地图、1～9 名机器人和难度，在「模式与规则」选择玩法，再点「确认并返回」和「开始对战」。9 名机器人对应单人 5v5。原来的「单人练习」保留训练靶。
+- **局域网一起玩**。房主选择「创建房间」，可设置名字、密码、地图和「模式与规则」。房间容量为 2～10 人，包含机器人及观战席。可以限制中途加入、观战及友军伤害。队友在「加入房间」双击自动搜索结果，有密码时先填入口令。也可以填写房主 IPv4。同机测试可用 127.0.0.1。可信专用网络需允许 UDP 27816 对战和 27817 搜索。
 - 在大厅选边、投票选图，再由其他真人准备。房主可增减机器人和设置难度。房主开始后，所有客户端确认读图，再进行 3 秒倒计时。有机器人时优先为真人腾出位置，离开后按目标人数补位。
-- 按住 M 看全图，Tab 看计分板和本地战绩。Y 全体聊天，U 队伍聊天，Enter 发送，Esc 取消。C 打开轮盘并标记当前位置。Esc → 玩家管理可静音。V 为可选的队内按住通话，在音频设置里主动开启。中文播报依赖 Windows 已安装的中文系统语音。
+- 按住 M 看全图，Tab 看本场数据，主菜单「个人资料」看本机分模式战绩。Y 全体聊天，U 队伍聊天，Enter 发送，Esc 取消。C 打开轮盘并标记当前位置。Esc → 玩家管理可静音。V 为可选的队内按住通话，在音频设置里主动开启。中文播报依赖 Windows 已安装的中文系统语音。
 - B 打开补给，1～5 或滚轮切换，Q 切回，G 丢弃，E 拾取，F 检视。右键循环开镜，按住模式用滚轮切倍率。房主可在 Esc 菜单切图重开。
 - [完整操作及经济规则](PLAY.txt) · [装备、道具与地图图册](GALLERY.md) · [更新记录](CHANGELOG.md) · [实测报告](TEST_REPORT.md)
 
-![局域网房间](preview/v23/lobby_1920x1080.png)
-![人机对战](preview/v23/match_1920x1080.png)
-![结算](preview/v23/victory_1920x1080.png)
+![局域网房间](preview/v24/lobby_1920x1080.png)
 
-## 2.3 操作和规则
+## 六种玩法
 
-- 设置包含 60～110° FOV、分倍率灵敏度、镜头晃动、准星、画质、帧率上限、窗口或无边框全屏和键位互换。设置写入 user://settings.cfg，本地累计写入 user://record.cfg。房间密码不落盘。
-- 100 HP、3 秒复活、30 分获胜。10 分钟计时结束进入加时，胜分不变。结算时展示胜队 MVP。房主可立即重开或返回大厅，联机房间默认 12 秒后回厅。
-- 中途加入的玩家可以看到当前对局。房主关闭房间结束会话。口令只用于准入，语音、文字和对局数据没有端到端加密。请在可信局域网内使用。
+| 模式 | 默认规则 |
+| --- | --- |
+| [团队竞赛](preview/v24/team_1920x1080.png) | 100 生命，3 秒复活，先到 30 分获胜。可免费选装，也可启用经济和每次复活独立购买窗口。 |
+| [回合竞技](preview/v24/round_1920x1080.png) | 一人一条生命。15 秒购买，120 秒对战，5 秒回合展示。歼灭对方或在超时时依次比较存活人数和存活者总生命值。完全相同算平局，不加分。 |
+| [个人竞技](preview/v24/personal_1920x1080.png) | 全员独立排名，3 秒复活，最高 1.2 秒保护。默认 30 分，可限时。平分时优先阵亡更少者，仍相同按玩家 ID 排序。 |
+| [据点争夺](preview/v24/domination_1920x1080.png) | 在 A、B、C 点独占 3 秒，双方都在时暂停。每个已占点每秒提供 1 分，目标 200 分。 |
+| [夺旗](preview/v24/flags_1920x1080.png) | 携对方旗帜回本方基地得分，先得 3 分。携带者阵亡或离开时掉旗，己方接触可归还，超时 15 秒归位。 |
+| [装备轮换](preview/v24/rotation_1920x1080.png) | 共 15 级，全场共享顺序，可设随机。默认每级 1 分，完成末级即胜。暂时锁定自由选装。 |
+
+### 回合、观战和经济
+
+- 默认先赢 13 回合，完成 12 回合后交换出生区域并重置经济。12 比 12 开启加时后须领先 2 分。若调整胜场目标，换边发生在完成「目标减一」回合后。可在[比赛规则](preview/v24/rules_1920x1080.png)关闭换边或加时。
+- 开战后新进队员等下一回合出场。允许观战时，阵亡后自动切至存活队友，左键下一位、右键上一位，空格切换[第一人称](preview/v24/spectate_1920x1080.png)和[第三人称](preview/v24/chase_1920x1080.png)。观战席不记录个人战绩。
+- 按 B 打开[补给](preview/v24/buy_1920x1080.png)，可快速购买、重复上次、收藏并购买预设、查历史。回合购买期可从最近一笔开始逐笔退款。默认起始 800，上限 16000，胜方 3000 加团队奖励 500，败方 1500，连败每次递增 500，最多递增四次。个人击败加 300。可在「回合经济」修改。
+- 房主可暂停和恢复比赛。联机按 Esc 发起重开、换图或换模式投票，30 秒内超过半数真人参赛者投同一项即生效。结算后 12 秒自动回厅。原来的重开、手动回厅和切图仍可用。
+- [详细计分板](preview/v24/score_1920x1080.png)记录有效生命伤害和 12 秒助攻。结算展示 3D MVP、成绩曲线与回合历史。[个人资料](preview/v24/profile_1920x1080.png)按模式保存累计数据和最近 20 场，统计时长只计已结算比赛。
+
+![赛后排名](preview/v24/result_1920x1080.png)
+
+### 设置和连接
+
+设置包含 60～110° FOV、分倍率灵敏度、镜头晃动、准星、画质、帧率上限、窗口或无边框全屏和键位互换。配置和收藏写入 `user://settings.cfg`，个人资料写入 `user://career24.cfg`，兼容保留原有 `user://record.cfg`。房间密码不落盘。
+
+协议为 PS24.1，请让所有玩家一起更新。房主退出后房间关闭，断线重进为新席位。口令只用于准入，语音、文字和对局数据没有端到端加密。请在可信局域网内使用。
 
 ## 工程结构
 
 | 路径 | 用途 |
 | --- | --- |
 | game/main.tscn、scripts/match.gd | 主场景、主机裁决、选装与 ENet 同步 |
+| game/scripts/modes/ | 模式基类、六种模式、地图目标定义 |
+| game/scripts/systems/ | 回合、经济、观战、战绩、房间配置、目标显示 |
+| game/rules/defaults.tres、zone0～4.tres | 比赛参数及各地图的三个据点和两处旗座 |
 | game/gear/*.tres | 24 项装备属性。ID 00～14 为射击装备，15～23 为道具 |
 | game/scripts/spec.gd、catalog.gd | 自定义 Resource 及有序注册表。新增条目时保持索引与 ID 相同 |
 | game/scripts/pilot.gd | 角色移动、单相机视野、程序动画、远程外观 |
@@ -77,17 +99,21 @@ PowerShell 从项目根目录运行。默认路径对应本机，换机可传 -G
 $godot = 'D:\godot\Godot_v4.6.1-stable_win64_console.exe'
 $python = 'D:\blende\5.3\python\bin\python.exe'
 & $godot --headless --path game --import
-foreach ($test in 'solo','controls','optics','items','levels','squad23','round23','audio23','input23','poses23') {
-    & $godot --headless --path game --fixed-fps 60 --script "res://tests/$test.gd"
-}
+& $python tests/check24.py $godot --complete
+& $python tests/network24.py $godot
 & $python tests/lan.py $godot
 & $python tests/lan.py $godot --sync
 & $python tests/lan.py $godot --full
 & $python tests/room23.py $godot
 & $python tests/room23.py $godot --voice
-& $godot --path game --windowed --resolution 1920x1080 --fixed-fps 60 --script res://tests/experience23.gd -- menu result
+& $godot --headless --path game --script res://tests/soak24.gd
+& $godot --path game --windowed --resolution 1920x1080 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://tests/capture24.gd -- menu
+& $godot --path game --windowed --resolution 1920x1080 --audio-driver Dummy --disable-vsync --script res://tests/capture24.gd -- bench
+.\tests\release24.ps1
 & $python tools/package.py
-& $python tests/package23.py --source
+& $python tests/package24.py --source
 ```
+
+`check24.py` 使用单独的测试存档，验证脚本退出码和完成标记。其余直接启动的脚本可能写入本机测试战绩，可先在独立 PowerShell 会话把 `$env:APPDATA` 和 `$env:LOCALAPPDATA` 设置为项目内的 .work 下的临时目录。读图需要已导入的工程。稳定性脚本用真实时间运行 1810 秒。成品自检由 `-- --offline-check` 显式触发，在不改比分的情况下跑完一场 9 BOT 对局、核对重开并退出，不写入个人战绩。
 
 独立的 `game/tests/navigation23.gd` 可从碰撞数据重新烘焙 `game/navigation`。应在导入后运行，再重新导入。正常构建无需重建美术或烘焙导航。

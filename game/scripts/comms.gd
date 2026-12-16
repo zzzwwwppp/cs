@@ -12,6 +12,7 @@ var last_audio={}
 var mic:AudioStreamPlayer
 var capture:AudioEffectCapture
 var outputs={}
+var silence_time=0.
 var sending=false
 var pending=PackedByteArray()
 var cursor=0.
@@ -33,6 +34,8 @@ func setup(parent):
 func begin(team):
 	team_only=team
 	game.ui.open("chat")
+	game.jump=false
+	game.tap=false
 	box.clear()
 	box.show()
 	box.grab_focus.call_deferred()
@@ -78,6 +81,7 @@ func relay(id,message,team,pin):
 	if not clean:return
 	last[id]=now
 	if pin:team=true
+	if team and game.contest.personal():return
 	for peer in game.players.values():
 		if peer.uid<0 or (team and p.team!=peer.team):continue
 		if peer.mine:receive(id,clean,team,pin,p.position)
@@ -127,16 +131,22 @@ func _process(dt):
 	for key in pins.keys():
 		pins[key][1]-=dt
 		if pins[key][1]<=0:pins.erase(key)
-	var held=game.active and not game.solo and game.options.voice and game.ui.page=="play" and game.prefs.held(KEY_V)
+	var held=game.active and not game.contest.personal() and not game.contest.paused and not game.solo and game.options.voice and game.ui.page=="play" and game.prefs.held(KEY_V)
 	if not held:
 		if sending:stop_mic()
 		return
 	if not sending:start_mic()
 	if not capture:return
 	var n=mini(4096,capture.get_frames_available())
-	if n<120:return
+	if n<120:
+		silence_time+=dt
+		if silence_time>2.:
+			game.ui.notice("未收到麦克风数据，请检查输入设备和系统权限")
+			silence_time=0.
+		return
+	silence_time=0.
 	var pcm=capture.get_buffer(n)
-	var stride=AudioServer.get_mix_rate()/RATE
+	var stride=maxf(.1,AudioServer.get_mix_rate()/float(RATE))
 	while cursor<pcm.size():
 		var frame=pcm[int(cursor)]
 		var val=clampf((frame.x+frame.y)*.6,-1.,1.)
@@ -170,6 +180,7 @@ func stop_mic():
 		mic.stop()
 		capture.clear_buffer()
 	sending=false
+	silence_time=0.
 	cursor=0.
 	pending.clear()
 
@@ -179,7 +190,7 @@ func talk(packet:PackedByteArray):
 
 func route_audio(id,packet):
 	var speaker=game.players.get(id)
-	if not speaker or packet.size()!=480 or game.room.phase!="play":return
+	if game.contest.personal() or not speaker or packet.size()!=480 or game.room.phase!="play":return
 	var now=Time.get_ticks_msec()
 	if now-last_audio.get(id,-100)<21:return
 	last_audio[id]=now
