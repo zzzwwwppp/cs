@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/kit/19.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 19
+title = "诱饵弹"
+category = 5
+pocket = 3
+capacity = 2
+power = 0
+interval = 1
+load_time = 1
+price = 100
+optics = PackedInt32Array()
+reach = 0.2
+distance = 85
+radius = 7
+duration = 6
+frequency = 1124
+motion = 1.177
+accent = Color(0.76471, 0.51373, 1.00000, 1)
+model = ExtResource("2")
+icon = "res://icons/19.png"

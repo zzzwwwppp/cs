@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/kit/07.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 7
+title = "蜂群"
+category = 1
+pocket = 0
+capacity = 45
+power = 15
+interval = 0.085
+load_time = 1.75
+price = 1950
+optics = PackedInt32Array(2)
+reach = 0.51
+distance = 85
+radius = 0
+duration = 0
+frequency = 902
+motion = 0.901
+accent = Color(1.00000, 0.79608, 0.26667, 1)
+model = ExtResource("2")
+icon = "res://icons/07.png"

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/kit/16.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 16
+title = "烟雾弹"
+category = 5
+pocket = 3
+capacity = 2
+power = 0
+interval = 1
+load_time = 1
+price = 240
+optics = PackedInt32Array()
+reach = 0.2
+distance = 85
+radius = 3.6
+duration = 9
+frequency = 606
+motion = 1.108
+accent = Color(0.29804, 0.90196, 0.78431, 1)
+model = ExtResource("2")
+icon = "res://icons/16.png"

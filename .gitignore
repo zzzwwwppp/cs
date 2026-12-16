@@ -3,3 +3,5 @@ game/.godot/
 build/
 *.blend1
 *.log
+__pycache__/
+*.pyc

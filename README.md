@@ -1,78 +1,69 @@
-# 跃港行动 · Port Shift
+# 跃港行动 · Port Shift 2.1
 
-Godot 4.6.1 与 GDScript 开发的原创低多边形第一人称竞技游戏。面向 Windows x64，使用 OpenGL 兼容渲染。运行时不需要外部服务、账号或开发工具。
+Godot 4.6.1 + GDScript 原创局域网第一人称竞技游戏。Windows x64，兼容 OpenGL。运行时无需外网、账号或开发工具。
 
-![菜单实机画面](preview/menu.png)
+![主菜单](preview/menu.png)
 
-## 启动与联机
+在浏览器打开 [建模对比](preview/compare.html)，拖动分界线查看五张地图和双队角色的实机变化。原版画面保存在 `preview/before/`。
 
-- 在本机双击 [PortShift.exe](build/PortShift.exe)，或分发 [Windows 压缩包](build/PortShift-Win64.zip)，解压后运行。
-- 点击「单人练习」进入 07 号工业货场。五个固定训练靶会在被击倒 3 秒后恢复。中央露天通道连接两队出生区，A、B 两侧仓库都有楼梯和平台。
-- 局域网支持 2～10 人，计入房主。房主点击「创建房间」→「开启房间」。队友在「加入房间」输入房主显示的局域网 IPv4 地址，点击「连接房间」。多网卡时选择与队友同一局域网的地址。
-- 使用 UDP 27816。若连接失败，检查游戏是否获准在 Windows 专用网络通信、房间是否满员、路由器是否开启了客户端隔离。同机双开可使用 127.0.0.1。
-- 玩家自动加入人数较少的一队，双方均为 100 生命。队友不会互相造成伤害。击败对手得 1 分，阵亡后 3 秒复活。复活保护持续 1.2 秒，射击会提前结束保护。率先拿到 30 分获胜，房主可再开一局。
-- 支持中途加入及断线清理。重新加入视为新玩家。房主关闭房间后，其他玩家返回主菜单。
+## 开始游戏
 
-![单人练习实机画面](preview/practice.png)
+本机可双击 `build/PortShift.exe`。分发 `build/PortShift-Win64.zip` 后请先解压。源码工程通过 Godot 导入 `game/project.godot`，完成导入后按 F5。V1 和 V2 的网络协议不同，所有玩家应统一使用 V2。
 
-| 按键 | 功能 |
+- 在右下角选择地图，进入单人练习，或者创建 2～10 人房间。队友输入房主的 IPv4，使用 UDP 27816。同机测试可用 127.0.0.1。
+- B 打开补给，1～5 或滚轮切换，Q 切回，G 丢弃，E 拾取，F 检视。右键循环开镜，按住模式用滚轮切倍率。房主可在 Esc 菜单切图重开。
+- [完整操作及经济规则](PLAY.txt) · [装备、道具与地图图册](GALLERY.md) · [更新记录](CHANGELOG.md) · [实测报告](TEST_REPORT.md)
+
+![补给菜单](preview/shop.png)
+![四倍镜](preview/zoom4.png)
+
+## 工程结构
+
+| 路径 | 用途 |
 | --- | --- |
-| WASD、鼠标 | 移动、转向 |
-| 空格、Shift、Ctrl | 跳跃、加速、下蹲 |
-| 鼠标左键、R | 射击、换弹。可按住左键连续射击 |
-| 1、2、3 | 切换弧光、流萤、星爆 |
-| Tab、Esc | 按住查看计分板、打开菜单 |
+| game/main.tscn、scripts/match.gd | 主场景、主机裁决、选装与 ENet 同步 |
+| game/gear/*.tres | 24 项装备属性。ID 00～14 为射击装备，15～23 为道具 |
+| game/scripts/spec.gd、catalog.gd | 自定义 Resource 及有序注册表。新增条目时保持索引与 ID 相同 |
+| game/scripts/pilot.gd | 角色移动、单相机视野、程序动画、远程外观 |
+| game/scripts/field.gd、fx.gd | 房主投掷碰撞、掉落物、区域计时、特效池 |
+| game/scripts/arena.gd | 地图切换、独立天光、碰撞、静态训练靶、导航预留 |
+| game/scripts/interface.gd、lens.gdshader | 中文菜单、计分、补给、瞄准镜 |
+| game/scripts/sound.gd | 原创合成音效、环境音及播放池 |
+| art/、game/assets/ | Blender 工程、GLB、场景碰撞 JSON |
+| game/icons/、game/cards/、preview/ | 实机生成的透明图标、地图卡片和截图 |
+| tools/shapes.py、model.py、kit.py、districts.py、scenery.py | 共享建模函数、货场及角色、装备、分区布局、场景细节 |
+| game/tests/、tests/lan.py | 场景测试、渲染工具、多进程测试 |
 
-设置可调整灵敏度、音量、全屏与窗口。偏好、昵称和最近连接的地址保存至本机 Godot 用户目录下的 settings.cfg。
+## 平衡及内容调整
 
-## 目录
+调整 `game/gear/NN.tres` 中的 capacity、power、interval、load_time、price、optics、radius、duration 等字段。空 optics 表示普通准星，1 为红点，2、4、8 为倍率。每款装备复用一套分件 GLB，根据 first、third 和 drop 切换手部、细节及标记。装备视角、待机、移动、开镜、切换、换弹、检视和使用动画由代码按参数计算。修改外形或 optics 后可重新生成模型和图标。
 
-| 路径 | 内容 |
-| --- | --- |
-| game/project.godot、main.tscn | 编辑器入口与主场景 |
-| game/scripts/match.gd | 房间、ENet 同步、回合、得分、复活 |
-| game/scripts/pilot.gd | 移动、镜头、装备状态、远端角色插值和姿态 |
-| game/scripts/arena.gd | 关卡、光照、碰撞及练习靶 |
-| game/scripts/interface.gd、sound.gd | 中文界面及运行时合成的原创音效 |
-| art、game/assets | 六套 Blender 工程与 GLB，另有地图碰撞数据 arena.json |
-| tools/model.py | Blender 自动建模、顶点色、导出及碰撞布局 |
-| tools/build.ps1、tools/notices.gd | 发布打包、许可清单生成 |
-| game/tests、tests | Godot 测试场景脚本及多进程驱动 |
-| preview、build | 截图及 Windows 成品 |
+房主负责命中、伤害、生命、护甲、货币、购买、掉落、投掷和胜负。玩家本机模拟移动并向房主报告，房主检查范围及生命轮次。动态姿态采用约 20 Hz 状态快照与远端插值，库存、地图和场景事件通过可靠消息同步。适用于可信局域网。没有公网匹配、反作弊、房主迁移或 AI 寻路。各地图仅预留 NavigationRegion3D。
 
-## 开发与导出
+## 重建和测试
 
-本机已验证 Godot 4.6.1 stable 和 Blender 5.3。用 Godot 导入 game/project.godot 后按 F5。普通开发直接使用已生成的 GLB，无需再次运行 Blender。
-
-在项目根目录用 PowerShell 执行以下命令。第二条会重新生成并覆盖 art 和 game/assets 中的对应模型、碰撞数据，若手工调整过模型请先另存。
+PowerShell 从项目根目录运行。默认路径对应本机，换机可传 -Godot 和 -Blender。打包脚本使用项目本地 `.work/windows_release_x86_64.exe`，也可从已安装的 Godot 4.6.1 官方导出模板复制。源码包不含引擎、模板或导入缓存。
 
 ```powershell
 .\tools\build.ps1
+# 可选。重建会覆盖手工修改过的模型及碰撞数据，先另存修改。
 .\tools\build.ps1 -RebuildModels
 ```
 
-脚本默认使用本机 D 盘工具路径，换机可用 -Godot 和 -Blender 指定可执行文件。导出预设使用项目本地 .work/windows_release_x86_64.exe。当前机器已准备好模板。其他机器可安装 Godot 4.6.1 的官方导出模板后运行脚本，脚本会从用户模板目录复制对应文件。也可以手动将该文件放入 .work。源码压缩包不包含引擎、导出模板和导入缓存。
-
-## 验证
-
-在根目录运行。测试脚本调用本机可执行文件，无需第三方 Python 包。先关闭其他占用 UDP 27816 的房间。
+生成或更新预览后再打包。图形测试需要可用的桌面会话。测试期间请关闭其他占用相同端口的房间。
 
 ```powershell
 $godot = 'D:\godot\Godot_v4.6.1-stable_win64_console.exe'
 $python = 'D:\blende\5.3\python\bin\python.exe'
-& $godot --headless --path game --script res://tests/solo.gd --fixed-fps 60
+& $godot --headless --path game --import
+foreach ($test in 'solo','controls','optics','items','levels') {
+    & $godot --headless --path game --fixed-fps 60 --script "res://tests/$test.gd"
+}
 & $python tests/lan.py $godot
+& $python tests/lan.py $godot --sync
 & $python tests/lan.py $godot --full
-& $godot --path game --windowed --resolution 1280x720 --script res://tests/screens.gd
+foreach ($test in 'icons','levels','sights') {
+    & $godot --path game --fixed-fps 60 --resolution 1280x720 --script "res://tests/$test.gd"
+    & $godot --headless --path game --import
+}
 ```
-
-- 单人测试覆盖移动、跳蹲冲刺、换弹、装备切换、命中、靶标复活、楼梯、箱体碰撞和菜单。
-- 快速网络测试先建立两人对局，再加入八个实例，验证 5 对 5、同步、断线、复活和再来一局。最后将一方预置到 29 分，检查决胜分。
-- 完整对局测试让两个进程在中央通道对战，客户端复活后返回中央。使用正常计时、伤害、装填、复活和得分逻辑，从 0 分累计到 30 分，核对双方结算。
-- 上述联机测试通过本机 ENet 回环地址完成。独立 Windows EXE 已单独启动验证。未实测不同实体电脑之间的网络环境。
-
-## 联机范围
-
-为保持局域网操作响应，移动由玩家本机模拟，房主检查基本位置范围和当前生命轮次，统一判定命中、弹药、生命、比分与复活。客户端每秒最多约 30 次更新移动，房主每秒约 20 次发送状态，关键事件可靠发送。远端角色插值显示。房间针对可信局域网设计，不含公网匹配、反作弊或房主迁移。
-
-![仓库侧路实机画面](preview/yard.png)

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/kit/23.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 23
+title = "医疗包"
+category = 6
+pocket = 4
+capacity = 2
+power = 40
+interval = 1
+load_time = 1
+price = 280
+optics = PackedInt32Array()
+reach = 0.2
+distance = 85
+radius = 0
+duration = 0
+frequency = 1198
+motion = 1.269
+accent = Color(0.37647, 0.96471, 0.62745, 1)
+model = ExtResource("2")
+icon = "res://icons/23.png"

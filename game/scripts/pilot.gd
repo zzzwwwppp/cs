@@ -1,13 +1,46 @@
 extends CharacterBody3D
 
 const Arena = preload("res://scripts/arena.gd")
-const NAMES = ["弧光", "流萤", "星爆"]
-const CAP = [24, 36, 8]
-const POWER = [25, 17, 55]
-const DELAY = [0.145, 0.092, 0.56]
-const CHARGE = [1.45, 1.23, 1.85]
-const REACH = [0.61, 0.42, 0.66]
+const DB = preload("res://scripts/catalog.gd")
+var spec: DB.Spec
+var draw_time := 0.0
+var inspect := 0.0
+var use_time := 0.0
+var gear: Node3D
+var previous := 3
+var pack := [0,3,22,16,23]
+var armor := 0
+var helmet := 0
+var cash := 3200
+var preferred := 0
+var aim := 0
+var magnification := 1.0
+var alignment := 0.0
+var base_fov := 79.0
+var zoom_rate := 12.0
+var running := false
+var breath := 0.0
 var uid: int
+
+func cancel_aim() -> void:
+	aim = 0
+	alignment = 0
+	magnification = 1
+	if camera:
+		camera.fov = base_fov
+
+func allow_aim() -> bool:
+	return hp>0 and not running and reload_left<=0 and not spec.optics.is_empty()
+
+func cycle_aim() -> void:
+	if not allow_aim():
+		return
+	inspect = 0
+	aim = (aim+1)%(spec.optics.size()+1)
+
+func zoom() -> int:
+	return spec.optics[aim-1] if aim>0 and aim<=spec.optics.size() else 0
+
 var nick: String
 var team: int
 var mine: bool
@@ -17,7 +50,7 @@ var deaths := 0
 var hp := 100
 var respawn := 0.0
 var slot := 0
-var ammo := [24,36,8]
+var ammo := DB.filled()
 var cooldown := 0.0
 var reload_left := 0.0
 var pitch := 0.0
@@ -29,7 +62,7 @@ var render_model: Node3D
 var collider := CollisionShape3D.new()
 var camera: Camera3D
 var hands := Node3D.new()
-var tools: Array[Node3D] = []
+
 var distance_walked := 0.0
 var protection := 0.0
 
@@ -60,33 +93,46 @@ func init(id: int, title: String, side: int, owned: bool) -> void:
 		add_child(render_model)
 		render_model.top_level = true
 		render_model.add_child(hands)
-	for i in 3:
-		var tool := Arena.GEAR[i].instantiate() as Node3D
-		hands.add_child(tool)
-		tools.append(tool)
-		tool.get_node("Sleeve").visible = mine
-		if mine:
-			for mesh in tool.get_children():
-				if mesh is MeshInstance3D:
-					mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	set_tool(0)
 
 func set_tool(index: int) -> void:
+	if spec and slot==index:
+		return
+	cancel_aim()
+	previous = slot
+	if previous not in pack or previous==index:
+		for spare in pack:
+			if spare>=0 and spare!=index:
+				previous=spare
+				break
 	slot = index
-	for i in 3:
-		tools[i].visible = i == slot
+	spec = DB.item(slot)
+	if gear:
+		gear.hide()
+		gear.queue_free()
+	gear = spec.make_model("first" if mine else "third")
+	hands.add_child(gear)
+	draw_time = 0.28
+	use_time = 0
+	inspect = 0
 
 func spawn(pos: Vector3, number: int, shield: float) -> void:
+	cancel_aim()
+	running = false
+	inspect = 0
+	use_time = 0
 	life = number
 	hp = 100
-	ammo = [24,36,8]
+	ammo = DB.filled()
+	armor = 0
+	helmet = 0
 	respawn = 0
 	cooldown = 0
 	reload_left = 0
 	recoil = 0
 	protection = shield
 	velocity = Vector3.ZERO
-	set_tool(0)
+	set_tool(preferred)
 	pose(pos, PI if team == 1 else 0.0, 0, false, 0)
 	if mine:
 		camera.position.y = 1.56
@@ -95,6 +141,8 @@ func spawn(pos: Vector3, number: int, shield: float) -> void:
 	alive(true)
 
 func alive(on: bool) -> void:
+	if not on:
+		cancel_aim()
 	collision_layer = 2 if on else 0
 	hands.visible = on
 	if not mine:
@@ -119,6 +167,8 @@ func walk(dt: float, active: bool, jump: bool) -> bool:
 			int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))).normalized()
 		low = Input.is_key_pressed(KEY_CTRL)
 		run = Input.is_key_pressed(KEY_SHIFT)
+	running = run and not low and axes.length_squared()>0
+	if running: cancel_aim()
 	var pace := 3.1 if low else (8.9 if run else 6.15)
 	var motion := transform.basis * Vector3(axes.x, 0, axes.y) * pace
 	var accel := 48.0 if is_on_floor() else 16.0
@@ -150,14 +200,39 @@ func animate(dt: float) -> void:
 	mover += dt*speed*2.25
 	recoil = move_toward(recoil,0.0,dt*6.8)
 	var swing := sin(mover)*minf(speed/5.0,1.0)
-	var reload_pose := sin(PI*clampf(reload_left/CHARGE[slot],0,1))
+	var reload_pose := sin(PI*clampf(reload_left/spec.load_time,0,1))
+	breath += dt*spec.motion
+	draw_time = maxf(0,draw_time-dt)
+	inspect = maxf(0,inspect-dt)
+	use_time = maxf(0,use_time-dt)
+	var showoff := sin(inspect*PI/1.6)
+	var rise := sin(draw_time/0.28*PI*0.5)
+	var toss := sin(clampf(use_time/.48,0,1)*PI)
 	if mine:
-		camera.position.y = lerpf(camera.position.y, (1.05 if duck else 1.56)+absf(swing)*0.015, blend)
+		var alpha := 1.0-exp(-zoom_rate*dt)
+		var z := zoom()
+		alignment = lerpf(alignment,1.0 if z else 0.0,alpha)
+		magnification = lerpf(magnification,1.16 if z==1 else maxf(1,z),alpha)
+		if z==0 and magnification<1.002:
+			magnification = 1
+			alignment = 0
+		camera.fov = rad_to_deg(2*atan(tan(deg_to_rad(base_fov)*0.5)/magnification))
+		camera.position.y = 1.05 if duck else 1.56
 		camera.rotation.x = pitch
-		# Bring the whole first-person prop inside the body radius.
-		hands.scale = Vector3.ONE*0.39
-		hands.position = Vector3(0.142+swing*0.004, -0.119+absf(swing)*0.004-0.035*reload_pose, -0.14+0.014*recoil)
-		hands.rotation = Vector3(0.025+recoil*0.095+reload_pose*0.55, 0.095, -0.55*reload_pose)
+		var idle := .002*sin(breath*3.1)
+		var palm := Vector3(.128+swing*.006-.094*showoff,-.133+absf(swing)*.005+idle-.062*rise-.047*reload_pose+.029*showoff+.033*toss,-.166+.012*recoil-.042*showoff-.072*toss)
+		var turn := Vector3(.03+recoil*.099*spec.motion+reload_pose*.59-rise*.5+toss*.72,.099+showoff*1.05,-reload_pose*.77+showoff*.43+rise*.34)
+		hands.scale = Vector3.ONE*(.31 if spec.reach>.69 else .36)
+		if spec.id>=15: hands.scale = Vector3.ONE*.41
+		# The Resource controls each variant’s presentation and pace.
+		turn.z += (spec.motion-.92)*(.76*showoff+.5*reload_pose+.62*rise)
+		turn.y += sin(inspect*TAU/1.6)*.18*spec.motion
+		palm.z -= .045*showoff*spec.motion
+		palm.x += sin(PI*reload_left/spec.load_time)*.041*spec.motion
+		var sight := Vector3(0,-.164*hands.scale.y,-.19)
+		hands.position = palm.lerp(sight,alignment)
+		hands.rotation = turn.lerp(Vector3.ZERO,alignment)
+		gear.visible = magnification<1.29
 	else:
 		render_model.global_position = render_model.global_position.lerp(position,blend)
 		render_model.rotation.y = lerp_angle(render_model.rotation.y, rotation.y,blend)
@@ -165,7 +240,18 @@ func animate(dt: float) -> void:
 		render_model.get_node("Helmet").rotation.x = pitch*0.66
 		render_model.get_node("LegL").rotation.x = swing*0.63
 		render_model.get_node("LegR").rotation.x = -swing*0.63
-		render_model.get_node("ArmL").rotation.x = pitch*0.66-reload_pose
-		render_model.get_node("ArmR").rotation.x = pitch*0.66-reload_pose
-		hands.position = Vector3(0.184,1.16+sin(pitch*0.66)*0.42,-0.476+recoil*0.076)
+		render_model.get_node("ArmL").rotation.x = pitch*0.66-reload_pose+toss*.9
+		render_model.get_node("ArmR").rotation.x = pitch*0.66-reload_pose+toss*.9+alignment*.23
+		alignment = lerpf(alignment,1.0 if aim else 0.0,blend)
+		hands.position = Vector3(0.184-alignment*.09,1.16+alignment*.18+toss*.25+sin(pitch*0.66)*0.42,-0.476+recoil*0.076)
 		hands.rotation = Vector3(pitch-reload_pose*0.8,0.095,0)
+
+func fallback() -> int:
+	for id in pack:
+		if id>=0: return id
+	return 22
+
+func basic_kit() -> void:
+	pack=[-1,3,22,-1,-1]
+	preferred=3
+	set_tool(3)

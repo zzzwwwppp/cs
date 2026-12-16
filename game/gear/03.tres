@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/kit/03.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 3
+title = "雀鹰"
+category = 0
+pocket = 1
+capacity = 14
+power = 23
+interval = 0.19
+load_time = 1.1
+price = 400
+optics = PackedInt32Array()
+reach = 0.29
+distance = 85
+radius = 0
+duration = 0
+frequency = 828
+motion = 0.809
+accent = Color(1.00000, 0.67059, 0.27451, 1)
+model = ExtResource("2")
+icon = "res://icons/03.png"

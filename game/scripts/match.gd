@@ -4,6 +4,7 @@ const Arena = preload("res://scripts/arena.gd")
 const Pilot = preload("res://scripts/pilot.gd")
 const Interface = preload("res://scripts/interface.gd")
 const Sound = preload("res://scripts/sound.gd")
+const DB = preload("res://scripts/catalog.gd")
 const PORT := 27816
 const LIMIT := 10
 const GOAL := 30
@@ -11,6 +12,13 @@ const RESPAWN := 3.0
 var arena := Arena.new()
 var ui := Interface.new()
 var sound := Sound.new()
+var effects := preload("res://scripts/fx.gd").new()
+var field := preload("res://scripts/field.gd").new()
+var map_id := 0
+var economy := false
+var buy_seconds := 40
+var reward := 400
+var buy_left := 0.0
 var players := {}
 var me: Pilot
 var server := false
@@ -27,15 +35,21 @@ var last_seen := -1
 var next_life := 0
 var jump := false
 var tap := false
+var mouse_grace := 0.0
 var input_time := 0.0
 var net_time := 0.0
 var sensitivity := 1.0
 var volume := 0.65
+var options := {"fov":79,"zoom_sens":55,"transition":14,"hold":0,"reticle":0,"dim":1,"quality":2}
 var cfg := ConfigFile.new()
 
 func _ready() -> void:
 	add_child(arena)
 	add_child(sound)
+	add_child(effects)
+	field.name = "Field"
+	field.game = self
+	add_child(field)
 	# No client-to-client RPCs. This also prevents peer relay traffic on disconnect.
 	multiplayer.server_relay = false
 	multiplayer.connected_to_server.connect(_connected)
@@ -43,9 +57,13 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(_lost)
 	multiplayer.peer_disconnected.connect(_left)
 	cfg.load("user://settings.cfg")
+	for key in options:
+		options[key] = int(cfg.get_value("prefs",key,options[key]))
 	sensitivity = clampf(cfg.get_value("prefs","look",1.0),0.3,2.5)
 	volume = clampf(cfg.get_value("prefs","audio",0.65),0,1)
 	sound.volume = volume
+	arena.configure(options.quality)
+	effects.quality=arena.quality
 	nickname = cfg.get_value("prefs","nick","")
 	if cfg.get_value("prefs","full",false):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -59,7 +77,32 @@ func save_options() -> void:
 	cfg.set_value("prefs","audio",volume)
 	cfg.set_value("prefs","nick",nickname)
 	cfg.set_value("prefs","full",DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN)
+	for key in options:
+		cfg.set_value("prefs",key,options[key])
 	cfg.save("user://settings.cfg")
+	arena.configure(options.quality)
+	effects.quality=arena.quality
+	if me:
+		apply_camera()
+
+func apply_camera() -> void:
+	me.base_fov = clampf(options.fov,60,100)
+	me.zoom_rate = clampf(options.transition,5,30)
+	me.cancel_aim()
+
+func aim_input(pressed: bool) -> void:
+	if not me.allow_aim(): return
+	var before := me.aim
+	if options.hold:
+		if pressed:
+			me.aim = 1
+			me.inspect = 0
+		else:
+			me.aim = 0
+	elif pressed:
+		me.cycle_aim()
+	if before!=me.aim:
+		sound.play("zoom" if me.aim else "unzoom")
 
 func addresses() -> String:
 	var normal := PackedStringArray()
@@ -86,8 +129,10 @@ func start_host(practice: bool) -> void:
 			return
 		multiplayer.multiplayer_peer = peer
 	server = true
+	buy_left = buy_seconds
 	solo = practice
 	active = true
+	arena.load_level(map_id)
 	arena.mode(false,solo)
 	_register_player(1, nickname)
 	_ui_play()
@@ -120,6 +165,8 @@ func leave(message := "") -> void:
 	if active or waiting > 0:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	field.reset()
+	effects.reset()
 	active = false
 	server = false
 	solo = false
@@ -128,10 +175,13 @@ func leave(message := "") -> void:
 	last_seen = -1
 	victor = -1
 	score = [0,0]
+	if me: me.cancel_aim()
 	me = null
 	for p in players.values():
 		p.queue_free()
 	players.clear()
+	sound.ambience(-1)
+	arena.load_level(0)
 	arena.mode(true,false)
 	ui.reset()
 	ui.open("home")
@@ -163,7 +213,23 @@ func introduce(title: String) -> void:
 	if players.size() < LIMIT and not players.has(id):
 		_register_player(id,title)
 
+@rpc("authority","call_remote","reliable")
+func rules(paid: bool, seconds: int, bonus: int, level: int, round_id: int) -> void:
+	map_id=level
+	stage=round_id
+	field.reset()
+	effects.reset()
+	arena.load_level(level)
+	if active:
+		arena.mode(false,false)
+		victor=-1
+		_ui_play()
+	economy=paid
+	buy_seconds=seconds
+	reward=bonus
+
 func _register_player(id: int, title: String) -> void:
+	if id!=1: rules.rpc_id(id,economy,buy_seconds,reward,map_id,stage)
 	var counts := [0,0]
 	var names := []
 	for p in players.values():
@@ -185,6 +251,8 @@ func _register_player(id: int, title: String) -> void:
 	appear(id,label,side,pos,next_life)
 	if not solo and id != 1:
 		appear.rpc(id,label,side,pos,next_life)
+		field.share(id)
+		supply(players[id])
 		_publish(true)
 
 func spawn_point(side: int, order: int) -> Vector3:
@@ -209,8 +277,10 @@ func appear(id: int, title: String, side: int, pos: Vector3, life: int) -> void:
 	players[id] = p
 	p.init(id,title,side,id==multiplayer.get_unique_id())
 	p.spawn(pos,life,0.0)
+	if economy: p.basic_kit()
 	if p.mine:
 		me = p
+		apply_camera()
 		if not server:
 			waiting = 0
 			active = true
@@ -220,6 +290,7 @@ func appear(id: int, title: String, side: int, pos: Vector3, life: int) -> void:
 		ui.notice(title+" 加入了"+["红队","蓝队"][side])
 
 func _ui_play() -> void:
+	sound.ambience(map_id)
 	ui.reset()
 	ui.open("play")
 	ui.notice("练习模式   /   击中蓝色训练靶" if solo else "已加入"+["红队","蓝队"][me.team]+"   /   率先达到 30 分")
@@ -234,44 +305,151 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		ui.escape()
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_B and active and me.hp>0 and ui.page in ["play","shop"]:
+		ui.selection=me.slot
+		ui.open("play" if ui.page=="shop" else "shop")
+		return
 	if not active or ui.page!="play" or me.hp<=0:
 		return
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
+		aim_input(event.pressed)
 	if event is InputEventMouseMotion:
-		me.rotation.y = wrapf(me.rotation.y-event.screen_relative.x*0.0022*sensitivity,-PI,PI)
-		me.pitch = clampf(me.pitch-event.screen_relative.y*0.0022*sensitivity,-1.46,1.46)
+		if mouse_grace>0: return
+		var factor := sensitivity
+		if me.aim:
+			factor *= float(options.zoom_sens)*.01 / me.magnification
+		me.rotation.y = wrapf(me.rotation.y-event.screen_relative.x*0.0022*factor,-PI,PI)
+		me.pitch = clampf(me.pitch-event.screen_relative.y*0.0022*factor,-1.46,1.46)
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		tap = true
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		if options.hold and me.aim and me.spec.optics.size()>1:
+			me.aim = 3-me.aim
+		else:
+			var stride := 1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1
+			for n in range(1,6):
+				var choice: int = me.pack[posmod(me.spec.pocket+stride*n,5)]
+				if choice>=0:
+					action(choice)
+					break
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_SPACE: jump = true
-			KEY_R: action(3)
-			KEY_1,KEY_2,KEY_3: action(event.physical_keycode-KEY_1)
+			KEY_R: action(30)
+			KEY_F:
+				if me.reload_left<=0:
+					me.cancel_aim()
+					me.inspect = 1.6
+			KEY_Q: action(me.previous)
+			KEY_G: action(31)
+			KEY_E: action(32,field.nearest(me))
+			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5:
+				var index: int = me.pack[event.physical_keycode-KEY_1]
+				if index>=0: action(index)
+				else: ui.notice("空栏位   /   按 B 选择装备")
 
-func action(command: int) -> void:
+func action(command: int, object_id: int=-1) -> void:
+	if me.aim: sound.play("unzoom")
+	me.cancel_aim()
+	me.inspect = 0
 	if server:
-		_equip(me,command)
+		_equip(me,command,object_id)
 	else:
-		equip.rpc_id(1,me.life,command)
+		equip.rpc_id(1,me.life,command,object_id)
 
 @rpc("any_peer","call_remote","reliable")
-func equip(life: int, command: int) -> void:
+func equip(life: int, command: int, object_id: int) -> void:
 	var p: Pilot = players.get(multiplayer.get_remote_sender_id())
 	if server and p and p.life==life:
-		_equip(p,command)
+		_equip(p,command,object_id)
 
-func _equip(p: Pilot, command: int) -> void:
-	if p.hp<=0 or victor>=0:
+func supply(p: Pilot, message: String="", cue: String="") -> void:
+	if p.mine:
+		if message: ui.notice(message)
+		if cue: sound.play(cue)
+	else:
+		stock.rpc_id(p.uid,p.pack,p.ammo,p.cash,p.preferred,message,cue)
+
+@rpc("authority","call_remote","reliable")
+func stock(pack: Array, ammo: Array, balance: int, chosen: int, message: String, cue: String) -> void:
+	if not me: return
+	me.pack=pack
+	me.ammo=ammo
+	me.cash=balance
+	me.preferred=chosen
+	if message: ui.notice(message)
+	if cue: sound.play(cue)
+
+func _equip(p: Pilot, command: int, object_id: int=-1) -> void:
+	if p.hp<=0 or victor>=0: return
+	if command==30:
+		if p.slot<15 and p.reload_left<=0 and p.ammo[p.slot]<p.spec.capacity:
+			p.cancel_aim()
+			p.reload_left = p.spec.load_time
+			if p.mine: sound.play("reload")
 		return
-	if command==3 and p.reload_left<=0 and p.ammo[p.slot]<Pilot.CAP[p.slot]:
-		p.reload_left = Pilot.CHARGE[p.slot]
-		if p.mine:
-			sound.play("reload")
-	elif command>=0 and command<3 and p.slot!=command:
+	if command==31:
+		if p.slot==22 or p.ammo[p.slot]<=0 and p.slot>=15 or not field.drop(p): return
+		p.pack[p.spec.pocket]=-1
+		p.ammo[p.slot]=0
+		p.preferred=p.fallback()
+		command=p.preferred
+		supply(p,"装备已丢弃")
+	elif command==32:
+		if object_id<0 or object_id!=field.nearest(p) or not field.entries.has(object_id):
+			supply(p,"附近没有可拾取的装备")
+			return
+		var e: Dictionary = field.entries[object_id]
+		command=e.id
+		field.remove(object_id)
+		p.pack[DB.item(command).pocket]=command
+		p.ammo[command]=e.count
+		supply(p,"已拾取  "+DB.item(command).title,"pickup")
+	elif command>=100 and command<100+DB.KIT.size():
+		command-=100
+		var item := DB.item(command)
+		if economy and buy_left<=0:
+			supply(p,"购买时间已结束")
+			return
+		if economy and p.cash<item.price:
+			supply(p,"余额不足")
+			return
+		if economy and p.pack[item.pocket]==command and p.ammo[command]>=item.capacity:
+			supply(p,"已持有，数量已满")
+			return
+		if economy: p.cash-=item.price
+		p.pack[item.pocket]=command
+		p.ammo[command]=item.capacity
+		if item.pocket==0: p.preferred=command
+		supply(p,"已装备  "+item.title,"buy")
+	if command not in p.pack or command<0: return
+	if command<15: p.preferred=command
+	if command!=p.slot:
 		p.reload_left = 0
 		p.set_tool(command)
 		p.cooldown = maxf(p.cooldown,0.23)
-		if p.mine:
-			sound.play("switch")
+		if p.mine: sound.play("switch")
+
+func use_item(p: Pilot) -> void:
+	if p.ammo[p.slot]<=0: return
+	match p.slot:
+		15,16,17,18,19: field.toss(p)
+		20:
+			if p.armor>=p.spec.power: return
+			p.armor=p.spec.power
+		21:
+			if p.helmet>=p.spec.power: return
+			p.helmet=p.spec.power
+		23:
+			if p.hp>=100: return
+			p.hp=mini(100,p.hp+p.spec.power)
+		_: return
+	p.ammo[p.slot]-=1
+	p.cooldown=p.spec.interval
+	p.protection=0
+	p.use_time=.48
+	p.inspect=0
+	supply(p,"使用  "+p.spec.title,"switch")
 
 func _physics_process(dt: float) -> void:
 	if waiting>0:
@@ -284,12 +462,16 @@ func _physics_process(dt: float) -> void:
 	if solo:
 		arena.tick_targets(dt)
 	if server:
+		buy_left=maxf(buy_left-dt,0)
+		field.tick(dt)
 		for p in players.values():
 			_tick_status(p,dt)
+	if me.hp<=0 and ui.page=="shop": ui.open("play")
 	var controls: bool = ui.page == "play"
 	if me.hp>0:
+		if me.position.y < -4.2: me.position=spawn_point(me.team,0)
 		if me.walk(dt,controls,jump):
-			sound.play("step")
+			sound.footstep(map_id,me.position)
 		var pressed := controls and (tap or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 		if server:
 			if pressed:
@@ -298,7 +480,7 @@ func _physics_process(dt: float) -> void:
 			input_time -= dt
 			if input_time<=0.0 or tap:
 				input_time = 1.0/30
-				motion.rpc_id(1,me.life,me.position,me.rotation.y,me.pitch,me.duck,me.speed,pressed)
+				motion.rpc_id(1,me.life,me.position,me.rotation.y,me.pitch,me.duck,me.speed,pressed,me.aim)
 	jump = false
 	tap = false
 	if server and not solo and players.size()>1 and victor<0:
@@ -313,27 +495,31 @@ func _tick_status(p: Pilot, dt: float) -> void:
 		if p.respawn<=0.001:
 			next_life += 1
 			p.spawn(spawn_point(p.team,p.deaths),next_life,1.2)
+			if economy: p.basic_kit()
+			supply(p)
 		return
 	p.protection = maxf(0,p.protection-dt)
 	p.cooldown = maxf(0,p.cooldown-dt)
 	if p.reload_left>0:
 		p.reload_left = maxf(0,p.reload_left-dt)
 		if p.reload_left==0:
-			p.ammo[p.slot] = Pilot.CAP[p.slot]
+			p.ammo[p.slot] = p.spec.capacity
 
 func _process(dt: float) -> void:
+	mouse_grace=maxf(0,mouse_grace-dt)
 	if active:
 		for p in players.values():
 			p.animate(dt)
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)
-func motion(life: int, pos: Vector3, yaw: float, tilt: float, low: bool, pace: float, pressed: bool) -> void:
+func motion(life: int, pos: Vector3, yaw: float, tilt: float, low: bool, pace: float, pressed: bool, sight: int) -> void:
 	var p: Pilot = players.get(multiplayer.get_remote_sender_id())
 	if not server or not p or p.life!=life or victor>=0 or p.hp<=0:
 		return
-	if not pos.is_finite() or not is_finite(yaw+tilt+pace) or absf(pos.x)>22 or absf(pos.z)>28 or pos.y< -0.2 or pos.y>6:
+	if not pos.is_finite() or not is_finite(yaw+tilt+pace) or absf(pos.x)>22 or absf(pos.z)>28 or pos.y< -3.8 or pos.y>9:
 		return
 	p.pose(pos,yaw,clampf(tilt,-1.46,1.46),low,clampf(pace,0,9))
+	p.aim = clampi(sight,0,p.spec.optics.size()) if p.allow_aim() else 0
 	if pressed:
 		_fire(p)
 
@@ -341,47 +527,60 @@ func _fire(p: Pilot) -> void:
 	if p.hp<=0 or p.cooldown>0 or p.reload_left>0 or victor>=0:
 		return
 	var i := p.slot
-	if p.ammo[i]<=0:
-		_equip(p,3)
+	p.inspect=0
+	if i>=15 and i!=22:
+		use_item(p)
 		return
-	p.ammo[i] -= 1
-	p.cooldown = Pilot.DELAY[i]
+	if p.ammo[i]<=0:
+		_equip(p,30)
+		return
+	if i!=22: p.ammo[i] -= 1
+	else: p.use_time=.45
+	p.cooldown = p.spec.interval
 	p.protection = 0
 	var start := p.eye()
-	var end := start + p.look_direction()*85.0
+	var end := start + p.look_direction()*p.spec.distance
 	var query := PhysicsRayQueryParameters3D.create(start,end,7,[p.get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var confirmed := false
-	var down := false
-	var defeated := ""
 	if hit:
 		end = hit.position
-		var other = hit.collider
-		if other is Pilot and other.team!=p.team and other.hp>0 and other.protection<=0:
-			confirmed = true
-			other.hp = maxi(0,other.hp-Pilot.POWER[i])
-			if other.hp<=0:
-				other.deaths += 1
-				other.respawn = RESPAWN
-				other.reload_left = 0.0
-				other.alive(false)
-				down = true
-				defeated = other.nick
-		elif solo and other in arena.targets:
-			confirmed = true
-			var health: int = other.get_meta("hp")-Pilot.POWER[i]
-			other.set_meta("hp",health)
-			if health<=0:
-				down = true
-				defeated = "训练靶"
-				other.hide()
-				other.collision_layer = 0
-				other.set_meta("wake",RESPAWN)
-	flash(p.uid,i,end,confirmed)
-	if not solo:
-		flash.rpc(p.uid,i,end,confirmed)
+		confirmed = damage(p,hit.collider,p.spec.power)
+	flash(p.uid,i,end,confirmed,hit.get("normal",Vector3.ZERO))
+	if not solo: flash.rpc(p.uid,i,end,confirmed,hit.get("normal",Vector3.ZERO))
+
+func damage(p: Pilot, other, amount: int) -> bool:
+	var confirmed := false
+	var down := false
+	var defeated := ""
+	if other is Pilot and other.team!=p.team and other.hp>0 and other.protection<=0:
+		confirmed = true
+		var absorb := mini(other.armor,amount)
+		other.armor-=absorb
+		amount-=absorb
+		absorb=mini(other.helmet,amount)
+		other.helmet-=absorb
+		other.hp = maxi(0,other.hp-amount+absorb)
+		if other.hp<=0:
+			other.deaths+=1
+			other.respawn=RESPAWN
+			other.reload_left=0
+			other.alive(false)
+			down=true
+			defeated=other.nick
+	elif solo and other in arena.targets and other.visible:
+		confirmed=true
+		var health: int = other.get_meta("hp")-amount
+		other.set_meta("hp",health)
+		if health<=0:
+			down=true
+			defeated="训练靶"
+			other.hide()
+			other.collision_layer=0
+			other.set_meta("wake",RESPAWN)
 	if down:
 		p.kills += 1
+		if economy: p.cash+=reward
 		score[p.team] += 1
 		point(p.uid,defeated)
 		if not solo:
@@ -391,6 +590,8 @@ func _fire(p: Pilot) -> void:
 			finish()
 		if not solo:
 			_publish(true)
+
+	return confirmed
 
 @rpc("authority","call_remote","reliable")
 func point(id: int, defeated: String) -> void:
@@ -403,7 +604,7 @@ func point(id: int, defeated: String) -> void:
 		sound.play("point")
 
 @rpc("authority","call_remote","unreliable",2)
-func flash(id: int, index: int, end: Vector3, confirmed: bool) -> void:
+func flash(id: int, index: int, end: Vector3, confirmed: bool, normal: Vector3) -> void:
 	var p: Pilot = players.get(id)
 	if not p or not me:
 		return
@@ -414,52 +615,41 @@ func flash(id: int, index: int, end: Vector3, confirmed: bool) -> void:
 	sound.play("pulse"+str(index),0.0 if p.mine else -9.0-me.position.distance_to(p.position)*0.6)
 	if DisplayServer.get_name()=="headless":
 		return
-	var start := p.hands.to_global(Vector3(0,0.01,-Pilot.REACH[index]))
-	var beam := MeshInstance3D.new()
-	var tube := BoxMesh.new()
-	var dist := start.distance_to(end)
-	tube.size = Vector3(0.022,0.022,maxf(dist,0.02))
-	beam.mesh = tube
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.albedo_color = [Color("ffec79"),Color("58ffff"),Color("ff8fff")][index]
-	beam.material_override = paint
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(beam)
-	beam.position = (start+end)*0.5
-	if dist>0.01:
-		beam.look_at(end)
-	get_tree().create_timer(0.055).timeout.connect(beam.queue_free)
+	var start := p.hands.to_global(Vector3(0,0.01,-DB.item(index).reach))
+	var tint := DB.item(index).accent
+	if index!=22: effects.trace(start,end,tint)
+	if normal!=Vector3.ZERO:
+		effects.burst(end,tint,Vector3.ZERO if confirmed else normal)
+
+func impact(pos: Vector3,c: Color) -> void:
+	if DisplayServer.get_name()!="headless": effects.burst(pos,c,Vector3.UP)
 
 # Periodic snapshots heal dropped updates. Reliable snapshots mark round changes.
 func _publish(reliable: bool) -> void:
 	sequence += 1
 	var rows := []
 	for p in players.values():
-		# One 68-byte row per player. Fixed-point positions in mm, time in ms.
+		# One 88-byte row per player. Fixed-point positions in mm, time in ms.
 		rows.append(PackedInt32Array([p.uid,p.life,roundi(p.position.x*1000),roundi(p.position.y*1000),
 			roundi(p.position.z*1000),roundi(p.rotation.y*10000),roundi(p.pitch*10000),int(p.duck),
 			roundi(p.speed*100),p.hp,p.kills,p.deaths,p.slot,p.ammo[p.slot],roundi(p.reload_left*1000),
-			roundi(p.respawn*1000),roundi(p.protection*1000)]))
+			roundi(p.respawn*1000),roundi(p.protection*1000),p.aim,p.armor,p.helmet,p.cash,roundi(p.use_time*1000)]))
 	if reliable:
-		checkpoint.rpc(sequence,stage,score,victor,rows)
+		checkpoint.rpc(sequence,stage,score,victor,rows,buy_left)
 	else:
-		state.rpc(sequence,stage,score,victor,rows)
+		state.rpc(sequence,stage,score,victor,rows,buy_left)
 
 @rpc("authority","call_remote","reliable")
-func checkpoint(seq: int, round_id: int, points: Array, winner: int, rows: Array) -> void:
-	state(seq,round_id,points,winner,rows)
+func checkpoint(seq: int, round_id: int, points: Array, winner: int, rows: Array, remaining: float) -> void:
+	state(seq,round_id,points,winner,rows,remaining)
 
 @rpc("authority","call_remote","unreliable_ordered",1)
-func state(seq: int, round_id: int, points: Array, winner: int, rows: Array) -> void:
-	if not active or seq<=last_seen:
+func state(seq: int, round_id: int, points: Array, winner: int, rows: Array, remaining: float) -> void:
+	if not active or seq<=last_seen or round_id!=stage:
 		return
 	last_seen = seq
+	buy_left = remaining
 	score = points
-	if stage!=round_id:
-		stage = round_id
-		if victor>=0:
-			_ui_play()
 	for row in rows:
 		var p: Pilot = players.get(row[0])
 		if not p:
@@ -481,6 +671,12 @@ func state(seq: int, round_id: int, points: Array, winner: int, rows: Array) -> 
 		p.reload_left = row[14]*0.001
 		p.respawn = row[15]*0.001
 		p.protection = row[16]*0.001
+		if not p.mine: p.aim = row[17]
+		p.armor = row[18]
+		p.helmet = row[19]
+		p.cash = row[20]
+		p.use_time = row[21]*.001
+		if p.reload_left>0: p.cancel_aim()
 		p.alive(p.hp>0)
 	if winner>=0 and victor<0:
 		finish()
@@ -490,10 +686,21 @@ func finish() -> void:
 	ui.open("end")
 	sound.play("win")
 
-func rematch() -> void:
-	if not server or victor<0:
+func switch_level(level: int) -> void:
+	if not server or not active or level not in range(5): return
+	map_id=level
+	arena.load_level(level)
+	rematch(true)
+
+func rematch(changing:=false) -> void:
+	if not server or (victor<0 and not changing):
 		return
 	stage += 1
+	if not solo:
+		rules.rpc(economy,buy_seconds,reward,map_id,stage)
+	field.reset()
+	effects.reset()
+	buy_left=buy_seconds
 	score = [0,0]
 	victor = -1
 	arena.mode(false,solo)
@@ -503,6 +710,10 @@ func rematch() -> void:
 		p.deaths = 0
 		next_life += 1
 		p.spawn(spawn_point(p.team,counts[p.team]),next_life,0)
+		if economy:
+			p.cash=3200
+			p.basic_kit()
+		supply(p)
 		counts[p.team] += 1
 	_ui_play()
 	if not solo:

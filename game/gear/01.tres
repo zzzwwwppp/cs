@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/kit/01.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 1
+title = "流萤"
+category = 1
+pocket = 0
+capacity = 36
+power = 17
+interval = 0.092
+load_time = 1.23
+price = 1400
+optics = PackedInt32Array()
+reach = 0.38
+distance = 85
+radius = 0
+duration = 0
+frequency = 791
+motion = 0.763
+accent = Color(0.14902, 0.88235, 0.96078, 1)
+model = ExtResource("2")
+icon = "res://icons/01.png"

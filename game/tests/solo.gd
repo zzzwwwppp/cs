@@ -53,7 +53,7 @@ func run() -> void:
 		key(k,true)
 		key(k,false)
 		await frames(4)
-		check(p.slot==k-KEY_1,"switch "+str(k-KEY_1))
+		check(p.slot==p.pack[k-KEY_1],"switch "+str(k-KEY_1))
 	key(KEY_W,true)
 	await frames(60)
 	check(p.position.z<19 and p.position.z>17,"walk")

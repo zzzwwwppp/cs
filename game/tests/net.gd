@@ -132,12 +132,12 @@ func client(now: int) -> void:
 				game.tap=true
 			else:
 				check(game.me.kills==1 and game.me.ammo[0]<24,"authoritative KO and ammo")
-				game.action(3)
+				game.action(30)
 				mode=2
 		2:
 			if game.score[0]==29:
 				check(game.me.ammo[0]==24 and game.players.size()==2,"reload and roster")
-				game.action(2)
+				game.action(102)
 				game.me.position.x=1.0
 				game.me.pitch=0.08
 				var key := InputEventKey.new()

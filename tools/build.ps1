@@ -9,8 +9,10 @@ Push-Location $root
 try {
     New-Item -Type Directory -Force -Path build,.work | Out-Null
     if ($RebuildModels) {
-        & $Blender -b --factory-startup --python-exit-code 1 --python tools\model.py
-        if ($LASTEXITCODE -ne 0) { throw 'Blender model generation failed' }
+        foreach ($script in 'tools\model.py','tools\kit.py','tools\districts.py') {
+            & $Blender -b --factory-startup --python-exit-code 1 --python $script
+            if ($LASTEXITCODE -ne 0) { throw "Blender model generation failed: $script" }
+        }
     }
     $template = Join-Path $root '.work\windows_release_x86_64.exe'
     if (-not (Test-Path -LiteralPath $template)) {

@@ -1,126 +1,8 @@
-"""Port Shift. Distances in metres, +Y up, -Z forward. Run with Blender -b -P."""
-import bpy, math, random, json
-from mathutils import Vector, Matrix
 from pathlib import Path
-from math import sin,cos,pi
-root=Path(__file__).resolve().parent.parent
-out=root/'game'/'assets'
-out.mkdir(exist_ok=True,parents=True)
-(root/'art').mkdir(exist_ok=True)
-bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.context.preferences.filepaths.save_version=0
-random.seed(48)
-mat=bpy.data.materials.new("Enamel")
-mat.use_fake_user=True
-mat.use_nodes=True
-nt=mat.node_tree
-vc=nt.nodes.new("ShaderNodeVertexColor")
-vc.layer_name='Color'
-bs=nt.nodes.get("Principled BSDF")
-nt.links.new(vc.outputs['Color'],bs.inputs["Base Color"])
-bs.inputs['Roughness'].default_value=.79
-ivory='fff3d9'; paper='f4ffff'; navy='243952'; steel='436078'; gray='7691a1'; ink='16293d'
-gold='ffb32d'; sun='ffda57'; orange='f56b36'; teal='15979e'; cyan='40fff6'; red='f3484c'; blue='2789ff'
-verts=[]; faces=[]; cols=[]; physical=[]
-def point(v): return (v[0],-v[2],v[1])
-def mesh(vs,fs,c):
-    n=len(verts)
-    verts.extend(point(v) for v in vs)
-    faces.extend([tuple(n+j for j in f) for f in fs])
-    cols.extend([c]*len(vs))
-def box(p,s,c,solid=False,ang=0,axis='Y'):
-    x,y,z=p
-    a,b,d=[k/2 for k in s]
-    pts=[(i*a,j*b,k*d) for j in (-1,1) for k in (-1,1) for i in (-1,1)]
-    if ang:
-        m=Matrix.Rotation(ang,3,axis)
-        pts=[m@Vector(u) for u in pts]
-    mesh([(x+i,y+j,z+k) for i,j,k in pts],[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)],c)
-    if solid:
-        physical.append([*p,*s,ang if axis=='X' else 0])
-def pipe(p,r,h,c,n=12,axis='Y',end=None):
-    m=Matrix.Rotation({'Z':pi/2,'X':-pi/2,'Y':0}[axis],3,'X' if axis=='Z' else 'Z')
-    vs=[Vector(p)+m@Vector((a*cos(i*2*pi/n),y,a*sin(i*2*pi/n))) for y,a in [(-h/2,r),(h/2,r if end is None else end)] for i in range(n)]
-    fs=[tuple(range(n)),tuple(reversed(range(n,2*n)))]+[(i,n+i,n+(i+1)%n,(i+1)%n) for i in range(n)]
-    mesh(vs,fs,c)
-def line(a,b,w,c):
-    start,end=Vector(a),Vector(b)
-    mid=(end+start)*.5
-    v=(end-start)*.5
-    u=v.orthogonal().normalized()*w*.5
-    t=u.cross(v.normalized())
-    mesh([mid+u*i+v*j+t*k for j in (-1,1) for k in (-1,1) for i in (-1,1)],[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)],c)
-def part(name,origin=(0,0,0),bevel=0):
-    data=bpy.data.meshes.new(name)
-    pivot=Vector(point(origin))
-    data.from_pydata([Vector(v)-pivot for v in verts],[],faces)
-    data.materials.append(mat)
-    attr=data.color_attributes.new('Color','BYTE_COLOR','POINT')
-    palette={c:tuple(int(c[i:i+2],16)/255 for i in (0,2,4))+(1,) for c in set(cols)}
-    for i,c in enumerate(cols): attr.data[i].color_srgb=palette[c]
-    data.update()
-    ob=bpy.data.objects.new(name,data)
-    bpy.context.collection.objects.link(ob)
-    ob.location=pivot
-    ob.select_set(True)
-    if bevel:
-        mod=ob.modifiers.new('Chamfer','BEVEL')
-        mod.width=bevel
-        mod.segments=1
-        mod.use_clamp_overlap=False
-        mod.harden_normals=True
-        ob.modifiers.new('Normals','WEIGHTED_NORMAL')
-    verts.clear();faces.clear();cols.clear()
-def save(name):
-    bpy.ops.wm.save_as_mainfile(filepath=str(root/'art'/(name+'.blend')),compress=True)
-    bpy.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),export_format='GLB',export_apply=True,export_yup=True,export_animations=False,export_cameras=False)
-    bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.object.delete(use_global=False)
-    bpy.ops.outliner.orphans_purge(do_recursive=True)
-# Stencilled gantry signs
-letters={'0':['111','101','101','101','111'],'1':['010','110','010','010','111'],'2':['111','001','111','100','111'],'3':['111','001','111','001','111'],'7':['111','001','010','010','010'],'A':['010','101','111','101','101'],'B':['110','101','110','101','110'],'C':['111','100','100','100','111']}
-def sign(x,y,z,word,unit,c,side=1,wall=False):
-    for i,ch in enumerate(word):
-        for j,row in enumerate(letters[ch]):
-            for k,b in enumerate(row):
-                if b=='1':
-                    offset=(i*4+k+1-2*len(word))*unit*side
-                    yy=y+(2-j)*unit
-                    if wall:box((x,yy,z-offset),(.024,unit*1.005,unit*1.005),c)
-                    else:box((x+offset,yy,z),(unit*1.005,unit*1.005,.024),c)
-def crate(x,z,w=1.7,y=0):
-    box((x,y+w/2,z),(w*.96,w*.98,w*.96),'b9733e',True)
-    for d in (-1,1):
-        for k in range(-2,3):
-            box((x+k*w*.17,y+w/2,z+w*.481*d),(w*.156,w*.84,.024),'df994e')
-            box((x+w*.481*d,y+w/2,z+k*w*.17),(.024,w*.84,w*.156),'df994e')
-        for i in (-1,1):
-            box((x+i*w*.435,y+w/2,z+d*w*.44),(.13*w,w,.13*w),'ffca79')
-            box((x,y+w*(.5+.44*i),z+d*w*.44),(w,.12*w,.136*w),'f5b768')
-            box((x+d*w*.44,y+w*(.5+.44*i),z),(.136*w,.12*w,w),'f5b768')
-            box((x+i*w*.436,y+w*.91,z+d*w*.44),(.15*w,.175*w,.15*w),steel)
-        box((x,y+w/2,z+d*w*.504),(w*1.11,.104*w,.04),'ffbf69',False,.78*d,'Z')
-        box((x+d*w*.504,y+w/2,z),(.04,.104*w,w*1.11),'ffbf69',False,.78*d,'X')
-    for i in (-1,1): box((x+i*w*.3,y+w*.99,z),(.14*w,.03,w),'f5b768')
-def cargo(x,z,color,shade,y=0):
-    box((x,y+1.35,z),(6.6,2.7,2.64),color,True)
-    for d in (-1,1):
-        for i in range(-10,11):
-            box((x+.296*i,y+1.35,z+1.336*d),(.12,2.46,.065),shade)
-        for h in (.085,2.615):
-            box((x,y+h,z+d*1.34),(6.75,.17,.12),shade)
-            box((x+d*3.31,y+h,z),(.15,.17,2.7),shade)
-            for i in (-1,1):
-                box((x+i*3.18,y+h,z+d*1.31),(.32,.17,.2),navy)
-                box((x+i*2.82,y+h,z+d*1.409),(.24,.095,.02),sun)
-        for i in (-1,1):
-            box((x+i*3.24,y+1.35,z+d*1.32),(.145,2.45,.16),shade)
-            box((x+3.31*d,y+1.35,z+i*.62),(.055,2.25,1.18),shade)
-            for off in (-.35,.35):pipe((x+3.37*d,y+1.35,z+i*.62+off),.035,2.27,ivory,6)
-        for k in range(3):box((x+(k*.35-1.8)*d,y+1.62,z+1.386*d),(.22,.73,.035),ivory,False,-.38*d,'Z')
-        box((x+2.22*d,y+1.98,z+1.39*d),(.84,.34,.04),navy)
-        for k in range(6): box((x+(1.96+.08*k)*d,y+1.98,z+1.415*d),(.034,.16,.02),ivory)
-    for i in range(-10,11):box((x+i*.29,y+2.70,z),(.11,.035,2.5),shade)
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from shapes import *
+import scenery
 # Deck and wayfinding
 box((0,-.22,0),(45,.44,57),'aebfc6',True)
 for x in range(-20,21,4):box((x,.002,0),(.023,.004,56),'879faa')
@@ -172,8 +54,8 @@ for d in (-1,1):
     crate(-6.82*d,17*d,1.5,2)
     crate(7.86*d,9*d,1.7)
     crate(-7.42*d,-1.7*d,1.45)
-    crate(18.7*d,17*d,2)
-    crate(16.9*d,17*d,1.5)
+    crate(15.3*d,17*d,2)
+    crate(13.45*d,17*d,1.5)
     crate(-12.2*d,20*d,1.6)
     crate(12*d,1.8*d,1.55)
     crate(16*d,-2*d,1.85)
@@ -260,7 +142,29 @@ for i in range(36):
         for j in range(4):pipe((x+j*6,56+sin(a*9)*12+random.random()*3,z),random.uniform(6,12),3.5,'f8ffff',9,end=5)
 part('Harbor')
 (out/'arena.json').write_text(json.dumps(physical,separators=(',',':')))
+# Raised loading docks behind the east and west approaches
+for d in [-1,1]:
+    x=19.5*d
+    box((x,.89,22.1*d),(4.75,1.78,5.8),steel,True)
+    for j in range(10):
+        h=.178*(10-j)
+        box((x,h/2,(19.04-.32*j)*d),(3.2,h,.32),gray)
+        box((x,h-.03,(18.91-.32*j)*d),(3.2,.061,.04),gold)
+    physical.append([x,.779,d*17.6,3.2,.21,3.66,-d*.507])
+    for j in range(3):box((x,.86,(25.01+j*.001)*d),(4.1,.23,.06),gold)
+    crate(x,23.82*d,1.38,1.78)
+part('LoadingDocks')
+(out/'arena.json').write_text(json.dumps(physical,separators=(',',':')))
+scenery.decorate('harbor')
 save('harbor')
+def trim_part(parent, pivot):
+    # Detailed panels share the animated pivot but keep sharp inset seams.
+    name = parent+'Trim'
+    part(name,pivot)
+    ob=bpy.data.objects[name]
+    ob.parent=bpy.data.objects[parent]
+    ob.location=(0,0,0)
+
 # Team service droids. Separate pivots for locomotion and look animation.
 for paint,tint,name in [(red,'bb2d49','coral'),(blue,'205cc6','azure')]:
     box((0,1.07,0),(.59,.57,.38),paint)
@@ -273,16 +177,49 @@ for paint,tint,name in [(red,'bb2d49','coral'),(blue,'205cc6','azure')]:
         box((i*.087,1.15,-.246),(.044,.14,.02),paper,False,-.32,'Z')
         box((i*.082,1.14,.364),(.044,.15,.03),gold,False,.32,'Z')
     pipe((0,1.37,0),.17,.15,navy)
+    for d in (-1,1):
+        box((d*.20,1.29,-.2),(.10,.075,.055),ink)
+        box((d*.20,1.288,-.23),(.072,.024,.014),gold)
+        box((d*.213,.85,-.18),(.126,.105,.054),steel)
+        box((d*.213,.861,-.209),(.105,.033,.013),gray)
+        box((d*.14,1.144,.367),(.025,.28,.035),navy)
+        box((d*.14,1.25,.389),(.034,.034,.017),paper)
+        for j in range(3):
+            box((d*.29,.94+j*.037,.029),(.02,.019,.14),tint)
+    box((0,.827,-.19),(.15,.096,.021),gray)
+    box((0,.829,-.205),(.108,.06,.014),ink)
+    box((0,.834,-.214),(.079,.018,.008),cyan)
     part('Badges')
     box((0,1.594,-.025),(.606,.50,.53),paint)
-    box((0,1.578,-.19),(.625,.323,.34),ink)
+    box((0,1.578,-.19),(.625,.323,.34),'101e34')
+    box((0,1.586,-.345),(.552,.278,.080),navy)
+    box((0,1.586,-.358),(.526,.249,.081),'0d2135')
     box((0,1.82,-.085),(.18,.086,.35),ivory)
     for d in (-1,1):
         box((d*.303,1.57,.013),(.116,.27,.22),tint)
-        box((d*.337,1.572,.02),(.076,.18,.14),ivory)
-        box((d*.113,1.574,-.347),(.085,.124,.066),cyan)
+        box((d*.112,1.584,-.385),(.082,.116,.069),cyan)
     box((0,1.768,-.253),(.68,.079,.286),paint)
     part('Helmet',(0,1.39,0),.032)
+    for d in (-1,1):
+        pipe((d*.35,1.577,.015),.117,.052,ink,12,'X')
+        pipe((d*.378,1.577,.015),.097,.018,ivory,12,'X')
+        pipe((d*.39,1.577,.015),.077,.013,steel,12,'X')
+        pipe((d*.399,1.577,.015),.041,.009,cyan,8,'X')
+        box((d*.31,1.70,-.141),(.052,.049,.249),tint)
+        box((d*.269,1.434,-.295),(.039,.054,.116),paint)
+        box((d*.192,1.396,-.282),(.069,.038,.025),ivory)
+        box((d*.112,1.61,-.42),(.028,.029,.004),paper)
+        box((d*.24,1.778,-.398),(.102,.021,.009),gold)
+        for j in range(3):
+            box((d*(.196+j*.023),1.685,-.397),(.01,.022,.004),'365773',False,-.43,'Z')
+            box((d*(.095+j*.043),1.529,.24),(.024,.13,.022),navy)
+    box((0,1.683,-.398),(.34,.006,.003),'28506b')
+    box((0,1.374,-.293),(.19,.046,.02),tint)
+    for i in range(-2,3):
+        box((i*.033,1.374,-.305),(.017,.027,.01),ink)
+    box((0,1.641,.243),(.29,.038,.018),ink)
+    box((0,1.641,.255),(.24,.014,.01),cyan)
+    trim_part('Helmet',(0,1.39,0))
     for d,side in [(-1,'L'),(1,'R')]:
         x=d*.162
         box((x,.491,0),(.241,.57,.272),navy)
@@ -291,13 +228,31 @@ for paint,tint,name in [(red,'bb2d49','coral'),(blue,'205cc6','azure')]:
         box((x,.139,-.065),(.293,.241,.445),ink)
         box((x,.061,-.067),(.296,.119,.45),steel)
         part('Leg'+side,(x,.75,0),.028)
+        box((x,.245,-.176),(.19,.036,.031),tint)
+        box((x,.16,-.269),(.259,.063,.052),steel)
+        for j in range(3):
+            box((x,.144+j*.018,-.298),(.19,.01,.01),ink)
+            box((x+d*.143,.084,-.175+j*.115),(.026,.04,.064),ink)
+        pipe((x+d*.123,.38,-.015),.071,.02,navy,8,'X')
+        pipe((x+d*.138,.38,-.015),.043,.012,gray,8,'X')
+        trim_part('Leg'+side,(x,.75,0))
         x=d*.346
         box((x,1.212,-.032),(.239,.266,.336),paint)
         box((x,1.162,-.126),(.194,.219,.414),navy)
         box((x*.88,1.112,-.329),(.232,.228,.223),tint)
         box((x*.75,1.112,-.497),(.199,.193,.232),ink)
-        box((x,1.204,-.191),(.251,.071,.117),ivory)
+        box((x,1.232,-.191),(.251,.071,.117),ivory)
         part('Arm'+side,(x,1.24,0),.03)
+        pipe((x+d*.12,1.214,-.036),.094,.015,tint,10,'X')
+        pipe((x+d*.132,1.214,-.036),.072,.012,navy,10,'X')
+        for j in (-1,0,1):
+            box((x+d*.14,1.214,-.036+j*.03),(.008,.068,.014),ivory,False,-.37*d,'X')
+            box((x*.75+j*.049,1.115,-.617),(.04,.108,.022),'30475d')
+            box((x*.75+j*.049,1.142,-.63),(.037,.026,.009),steel)
+        box((x*.88+d*.112,1.116,-.327),(.026,.092,.128),navy)
+        box((x*.88+d*.127,1.121,-.318),(.009,.03,.081),cyan)
+        box((x*.75+d*.093,1.12,-.514),(.03,.1,.129),steel)
+        trim_part('Arm'+side,(x,1.24,0))
     save(name)
 for index,(name,paint,light,length) in enumerate([('arc',orange,cyan,.57),('spark',teal,sun,.38),('nova','8450dc','ffda44',.61)]):
     # Stylized energy projectors, local origin at palm

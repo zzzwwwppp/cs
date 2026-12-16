@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/kit/12.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 12
+title = "雷鸣"
+category = 4
+pocket = 0
+capacity = 6
+power = 77
+interval = 0.69
+load_time = 1.99
+price = 1800
+optics = PackedInt32Array()
+reach = 0.5
+distance = 13
+radius = 0
+duration = 0
+frequency = 532
+motion = 1.016
+accent = Color(1.00000, 0.61176, 0.15686, 1)
+model = ExtResource("2")
+icon = "res://icons/12.png"

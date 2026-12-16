@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/kit/06.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 6
+title = "疾风"
+category = 1
+pocket = 0
+capacity = 30
+power = 16
+interval = 0.076
+load_time = 1.42
+price = 1800
+optics = PackedInt32Array(1)
+reach = 0.45
+distance = 85
+radius = 0
+duration = 0
+frequency = 421
+motion = 0.878
+accent = Color(0.14510, 0.71765, 1.00000, 1)
+model = ExtResource("2")
+icon = "res://icons/06.png"

@@ -11,6 +11,14 @@ const MINT := Color("6af3d2")
 const TEAM := [Color("fa5256"),Color("3185f9")]
 const SIDE := ["红队","蓝队"]
 const LOGO := preload("res://mark.svg")
+var lens := ColorRect.new()
+const FIELDS = ["fov","zoom_sens","transition","hold","reticle","dim","quality"]
+const OPTIONS = [["默认视野",60,100,2],["开镜灵敏度",15,120,5],["过渡速度",5,30,1],["右键模式",0,1,1,"点击","按住"],["镜线样式",0,2,1,"分划","光环","简约"],["降低闪光",0,1,1,"关闭","开启"],["画质",0,3,1,"低","中","高","极高"]]
+const DB = preload("res://scripts/catalog.gd")
+var map_pick := 0
+var cards := {}
+var selection := 0
+var icons := []
 var game
 var page := ""
 var font := SystemFont.new()
@@ -22,6 +30,7 @@ var title_box := LineEdit.new()
 var address_box := LineEdit.new()
 var message := ""
 var ttl := 0.0
+var glare := 0.0
 var hit := 0.0
 var damage := 0.0
 var last_hp := 100
@@ -30,7 +39,15 @@ var over := ""
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lens.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lens.size = Vector2(1280,720)
+	lens.material = ShaderMaterial.new()
+	lens.material.shader = preload("res://scripts/lens.gdshader")
+	lens.show_behind_parent = true
+	lens.hide()
+	add_child(lens)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for spec in DB.KIT: icons.append(load(spec.icon))
 	font.font_names = PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC"])
 	bold.font_names = font.font_names
 	bold.font_weight = 700
@@ -67,6 +84,7 @@ func _ready() -> void:
 	address_box.position = Vector2(80,376)
 
 func reset() -> void:
+	glare=0
 	logbook.clear()
 	hit = 0
 	damage = 0
@@ -74,7 +92,12 @@ func reset() -> void:
 	ttl = 0
 
 func open(name_: String) -> void:
+	if game.me and name_!="play":
+		game.me.cancel_aim()
+		lens.hide()
+	if name_=="pause": map_pick=game.map_id
 	page = name_
+	game.mouse_grace = .07
 	over = ""
 	buttons.clear()
 	title_box.visible = page in ["host","join"]
@@ -107,7 +130,7 @@ func escape() -> void:
 	match page:
 		"home","end": return
 		"play": open("pause")
-		"pause": open("play")
+		"pause","shop": open("play")
 		"settings": do_action("save")
 		"connecting": game.leave()
 		_: open("home")
@@ -115,11 +138,29 @@ func escape() -> void:
 func do_action(id: String) -> void:
 	if id!="quit":
 		game.sound.play("ui")
+	if id.begins_with("group"):
+		for entry in DB.KIT:
+			if entry.category==int(id.substr(5)):
+				selection = entry.id
+				break
+	if id.begins_with("gear"): selection=int(id.substr(4))
+	if id.begins_with("opt"):
+		var n := int(id.substr(3,1))
+		var a: Array = OPTIONS[n]
+		var value: int = game.options[FIELDS[n]] + (1 if id.ends_with("+") else -1)*a[3]
+		game.options[FIELDS[n]] = wrapi(value,a[1],a[2]+1) if a.size()>4 else clampi(value,a[1],a[2])
 	match id:
+		"map": game.map_id=(game.map_id+1)%5
+		"level": map_pick=(map_pick+1)%5
+		"change": game.switch_level(map_pick)
 		"host","join":
 			game.local_ip = game.addresses()
 			open(id)
 		"settings": open("settings")
+		"buy": game.action(100+selection)
+		"mode": game.economy=not game.economy
+		"timer": game.buy_seconds={20:40,40:60,60:120,120:20}[game.buy_seconds]
+		"bonus": game.reward={200:400,400:800,800:200}[game.reward]
 		"back": escape()
 		"create","enter":
 			game.nickname = title_box.text.strip_edges()
@@ -128,7 +169,9 @@ func do_action(id: String) -> void:
 				game.start_host(false)
 			else:
 				game.join_room(address_box.text)
-		"solo": game.start_host(true)
+		"solo":
+			game.economy=false
+			game.start_host(true)
 		"leave": game.leave()
 		"resume": open("play")
 		"again": game.rematch()
@@ -160,6 +203,7 @@ func _input(event: InputEvent) -> void:
 			do_action(over)
 
 func _process(dt: float) -> void:
+	glare = maxf(0,glare-dt)
 	hit = maxf(0,hit-dt)
 	damage = maxf(0,damage-dt)
 	ttl -= dt
@@ -222,14 +266,18 @@ func button(id: String,txt: String,x: float,y: float,w: float,h: float,primary:=
 	draw_polyline(PackedVector2Array([end-Vector2(6,7),end,end-Vector2(6,-7)]),color,2.3,true)
 
 func _draw() -> void:
+	lens.visible = page=="play" and game.me and game.me.hp>0 and game.me.magnification>1.25
+	if lens.visible:
+		lens.material.set_shader_parameter("opacity",clampf((game.me.magnification-1.25)*3,0,1))
 	buttons.clear()
 	match page:
 		"home","host","join","connecting": lobby()
 		"play": hud()
+		"shop": shop()
 		"settings": settings()
 		"pause": paused()
 		"end": result()
-	if ttl>0 and page in ["host","join","home","play"]:
+	if ttl>0 and page in ["host","join","home","play","shop"]:
 		var y := 106 if page=="play" else 663
 		var width := bold.get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+54
 		rect(640-width/2,y-25,width,39,Color(INK,0.92))
@@ -242,11 +290,9 @@ func lobby() -> void:
 	poly([Vector2(610,0),Vector2(612,0),Vector2(495,720),Vector2(493,720)],Color(MILK,0.59))
 	for i in 11:
 		stripe(80+i*14,659,8,11,LINE)
-	label(368,670,"v 1.0",16,MUTED,display)
-	rect(1012,599,268,77,Color(INK,0.94))
-	rect(1012,599,5,77,GOLD)
-	label(1040,628,"07    /    工业货场",18,GOLD,bold)
-	label(1040,657,"跃港仓库   ·   团队死亡竞赛",16,MILK,bold)
+	label(368,670,"v 2.1",16,MUTED,display)
+	if page=="home" or page=="host":
+		map_card(game.map_id,956,530,"map")
 	if page=="home":
 		draw_texture_rect(LOGO, Rect2(71,62,64,64),false)
 		label(147,105,"P O R T    S H I F T",24,GOLD,display)
@@ -270,7 +316,12 @@ func lobby() -> void:
 		if page=="host":
 			label(80,359,"本机局域网 IP",18,MUTED,bold)
 			label(80,403,game.local_ip,27,MINT,display,false,383)
-			label(80,449,"同一网络的玩家输入此地址即可加入",16,MUTED)
+			button("mode","经济模式" if game.economy else "免费竞赛",80,421,128,48,true)
+			if game.economy:
+				button("timer",str(game.buy_seconds)+" 秒",214,421,108,48)
+				button("bonus","+"+str(game.reward),328,421,112,48)
+				label(218,486,"购买时限          击败奖励",13,MUTED)
+			else: label(224,452,"点击左侧切换模式",16,MUTED)
 			button("create","开启房间",80,489,360,60,true,"plus")
 		else:
 			label(80,359,"房主的局域网 IP",18,MUTED,bold)
@@ -285,26 +336,75 @@ func modal(title: String) -> void:
 	rect(408,174,464,1,LINE)
 
 func settings() -> void:
-	modal("游戏设置")
-	for i in 2:
-		var key := "sens" if i==0 else "vol"
-		var y := 211+i*80
-		label(408,y+31,"鼠标灵敏度" if i==0 else "音效音量",20,MILK,bold)
-		button(key+"-","−",661,y,50,46)
-		button(key+"+","+",822,y,50,46)
-		label(766,y+31,"%.1f"%game.sensitivity if i==0 else "%d%%"%roundi(game.volume*100),23,GOLD,display,true)
-	label(408,404,"显示模式",20,MILK,bold)
-	button("full","全屏" if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else "窗口",661,372,211,46)
-	label(408,478,"设置自动保存在这台电脑上",16,MUTED)
-	button("save","保存并返回",408,530,464,57,true)
+	rect(0,0,1280,720,Color(INK,.77))
+	rect(156,72,968,576,INK)
+	label(206,137,"游戏设置",34,MILK,bold)
+	label(710,133,"按住开镜时滚轮切换倍率",17,MUTED)
+	for i in 10:
+		var x := 202+458*(i/5)
+		var y := 182+65*(i%5)
+		var text: String
+		var name_: String
+		var key: String
+		if i<7:
+			var a: Array = OPTIONS[i]
+			var value: int = game.options[FIELDS[i]]
+			name_ = a[0]
+			key = "opt"+str(i)
+			text = str(a[4+value]) if a.size()>4 else str(value)+("%" if i==1 else "")
+		elif i<9:
+			name_ = "鼠标灵敏度" if i==7 else "音效音量"
+			key = "sens" if i==7 else "vol"
+			text = "%.1f"%game.sensitivity if i==7 else "%d%%"%roundi(game.volume*100)
+		else:
+			name_ = "显示模式"
+		label(x,y+30,name_,19,MILK,bold)
+		if i==9:
+			button("full","全屏" if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else "窗口",x+178,y,222,45)
+		else:
+			button(key+"-","−",x+178,y,52,45)
+			button(key+"+","+",x+348,y,52,45)
+			label(x+289,y+30,text,19,GOLD,bold,true)
+	rect(201,521,878,1,LINE)
+	button("save","保存并返回",774,555,303,54,true)
+	label(201,588,"视野与镜线仅影响本机画面",16,MUTED)
+
+func scope(p: Pilot) -> void:
+	var mid := Vector2(640,360)
+	var z := p.zoom()
+	var tint := Color("ff6444") if game.options.reticle!=1 else MINT
+	if z>1:
+		var ink := Color("091320")
+		for v in [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
+			draw_line(mid+v*5,mid+v*257,ink,1.6,true)
+			if game.options.reticle==0:
+				for k in range(1,11):
+					var a: Vector2 = mid+v*k*21
+					var t: Vector2 = v.orthogonal()*(8 if k%2==0 else 4)
+					draw_line(a-t,a+t,ink,1.4,true)
+			draw_line(mid+v*218,mid+v*258,ink,5)
+		draw_arc(mid,260,0,TAU,160,Color("639aa9"),1.5,true)
+		for i in 72:
+			var v := Vector2.RIGHT.rotated(i*TAU/72)
+			draw_line(mid+v*266,mid+v*(276 if i%9==0 else 270),Color("547487"),1)
+	if game.options.reticle==1:
+		draw_arc(mid,16,0,TAU,48,tint,2,true)
+	draw_circle(mid,4,Color(INK,.72))
+	draw_circle(mid,2.5,tint)
+	rect(704,508,99,32,Color(INK,.88))
+	label(753,531,"红点" if z==1 else str(z)+"×",18,MILK,bold,true)
 
 func paused() -> void:
 	modal("对局菜单")
+	if game.server:
+		map_card(map_pick,938,209,"level")
+		button("change","切图并重开",938,380,292,52,true)
+		label(1084,470,"更换地图会重置本局比分",15,MILK,bold,true)
 	var room: String = "单人练习" if game.solo else ("房主 IP   "+game.local_ip if game.server else "已连接局域网房间")
 	label(408,214,room,20,MINT,bold,false,464)
 	label(408,260,"WASD 移动      空格 跳跃      Shift 加速      Ctrl 下蹲",17,MILK,font,false,465)
-	label(408,296,"左键 射击        R 换弹        1 / 2 / 3 切换装备",17,MILK)
-	label(408,332,"按住 Tab 查看计分板，Esc 返回对局",17,MUTED)
+	label(408,296,"左键 射击        R 换弹        1 – 5 / 滚轮 切换装备",17,MILK)
+	label(408,332,"B 购买   G 丢弃   E 拾取   Q 上次   F 检视   Tab 计分",17,MUTED)
 	button("resume","继续对局",408,376,464,59,true)
 	button("settings","设置",408,451,464,55)
 	button("leave","关闭房间" if game.server and not game.solo else "返回主菜单",408,522,464,55)
@@ -346,20 +446,24 @@ func hud() -> void:
 		label(1098,48+i*39,"击败",15,MUTED,bold,true)
 		label(1130,48+i*39,row[1],16,MILK,bold,false,120)
 	if p.hp>0:
-		for v in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
-			var a: Vector2 = mid+v*(5+p.recoil*4)
-			draw_line(a,a+v*9,INK,4)
-			draw_line(a,a+v*9,MILK,2)
-			if hit>0:
-				var d: Vector2 = v.rotated(PI/4)
-				draw_line(mid+9*d,mid+18*d,GOLD,3,true)
-		draw_circle(mid,2,MINT)
+		if p.aim:
+			scope(p)
+			if hit>0: draw_circle(mid,10,GOLD,false,2.3)
+		else:
+			for v in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+				var a: Vector2 = mid+v*(5+p.recoil*4)
+				draw_line(a,a+v*9,INK,4)
+				draw_line(a,a+v*9,MILK,2)
+				if hit>0:
+					var d: Vector2 = v.rotated(PI/4)
+					draw_line(mid+9*d,mid+18*d,GOLD,3,true)
+			draw_circle(mid,2,MINT)
 		if p.reload_left>0:
 			label(640,423,"换弹中",17,MILK,bold,true)
 			rect(578,435,124,5,INK)
-			rect(578,435,124*(1-p.reload_left/Pilot.CHARGE[p.slot]),5,GOLD)
+			rect(578,435,124*(1-p.reload_left/p.spec.load_time),5,GOLD)
 		elif p.ammo[p.slot]==0:
-			label(640,420,"按 R 换弹",18,GOLD,bold,true)
+			label(640,420,"按 R 换弹" if p.slot<15 else "已用完   /   B 补给",18,GOLD,bold,true)
 		if p.protection>0:
 			label(640,503,"复活保护",19,MINT,bold,true)
 		rect(34,609,259,78,Color(INK,0.91))
@@ -370,17 +474,33 @@ func hud() -> void:
 		label(182,652,"生命值",16,MUTED,bold)
 		rect(60,669,208,6,LINE)
 		rect(60,669,2.08*p.hp,6,TEAM[0] if p.hp<31 else MINT)
-		rect(997,609,249,78,Color(INK,0.91))
-		for i in 3:
-			rect(1115+45*i,570,41,34,GOLD if i==p.slot else INK)
-			label(1135+45*i,595,str(i+1),21,INK if i==p.slot else MILK,display,true)
-		label(1020,658,Pilot.NAMES[p.slot],23,MILK,bold)
-		label(1103,661,"%02d"%p.ammo[p.slot],43,GOLD,display)
-		label(1163,658,"/ %02d"%Pilot.CAP[p.slot],24,MUTED,display)
+		rect(34,570,259,34,Color(INK,.86))
+		label(51,593,"护甲  %d     头盔  %d"%[p.armor,p.helmet],16,MUTED,bold)
+		rect(915,609,331,78,Color(INK,0.92))
+		for i in 5:
+			var on := i==p.spec.pocket
+			var gear: int = p.pack[i]
+			rect(916+67*i,570,62,34,GOLD if on else INK)
+			label(922+67*i,592,str(i+1),16,INK if on else MILK,display)
+			if gear>=0: draw_texture_rect(icons[gear],Rect2(936+67*i,575,40,23),false)
+		label(934,646,p.spec.title,22,MILK,bold,false,138)
+		label(935,671,p.spec.sight_text() if p.slot<15 else "左键使用",15,MUTED,bold)
+		label(1103,661,"%02d"%p.ammo[p.slot] if p.slot!=22 else "∞",39,GOLD,bold)
+		label(1163,658,"/ %02d"%p.spec.capacity if p.slot!=22 else "",24,MUTED,display)
+		if not p.aim:
+			rect(34,530,259,34,Color(INK,.8))
+			label(51,553,"B    装备补给    /    "+("₵ %d"%p.cash if game.economy else "免费"),16,GOLD,bold)
+			var key: int=game.field.nearest(p)
+			if key>=0:
+				rect(506,451,268,44,INK)
+				label(640,480,"E    拾取   "+DB.item(game.field.entries[key].id).title,19,GOLD,bold,true)
 	else:
 		rect(0,300,1280,120,Color(INK,0.86))
 		label(640,351,"已被击败",31,MILK,bold,true)
 		label(640,391,"%d 秒后复活"%ceili(p.respawn),22,GOLD,bold,true)
+	if glare>0:
+		var tint := Color("6c849d") if game.options.dim else Color("fff6df")
+		rect(0,0,1280,720,Color(tint,minf(.96,glare*1.4)))
 	if Input.is_key_pressed(KEY_TAB):
 		board()
 
@@ -401,3 +521,61 @@ func board() -> void:
 			label(x+326,y,str(p.deaths),20,MUTED,display,true)
 			rect(x,y+13,379,1,LINE)
 			y+=36
+
+func shop() -> void:
+	var p: Pilot = game.me
+	var spec := DB.item(selection)
+	rect(0,0,1280,720,Color(INK,.75))
+	rect(46,44,1188,632,INK)
+	rect(46,44,9,70,GOLD)
+	label(79,95,"装备补给",33,MILK,bold)
+	label(267,91,"经济模式    /    剩余 %d 秒"%ceili(game.buy_left) if game.economy else "团队死亡竞赛    /    免费选择",18,MUTED,bold)
+	label(843,91,"余额   ₵ %d"%p.cash if game.economy else "复活保留选择",20,MINT,bold)
+	button("resume","返回  B",1080,62,120,45)
+	rect(80,125,1120,1,LINE)
+	for category in 7:
+		button("group"+str(category),DB.GROUPS[category],80,149+61*category,169,52,category==spec.category)
+	var row:=0
+	for entry in DB.KIT:
+		if entry.category!=spec.category: continue
+		var id: int=entry.id
+		var key := "gear"+str(id)
+		var y := 149+85*row
+		var picked := selection==id
+		buttons[key]=Rect2(270,y,394,77)
+		rect(270,y,394,77,LINE if picked or over==key else PANEL)
+		if picked: rect(270,y,4,77,GOLD)
+		draw_texture_rect(icons[id],Rect2(285,y+4,128,68),false)
+		label(429,y+33,entry.title,20,MILK,bold)
+		label(429,y+60,entry.sight_text(),15,MUTED,bold)
+		label(601,y+45,"持有" if id in p.pack else ("₵ %d"%entry.price if game.economy else "免费"),17,MINT if id in p.pack else GOLD,bold,true)
+		row+=1
+	rect(684,149,516,419,PANEL)
+	for i in 7: stripe(704+11*i,168,6,12,LINE)
+	label(708,222,spec.title,31,MILK,bold)
+	label(1098,207,spec.sight_text(),20,GOLD,bold,true)
+	draw_texture_rect(icons[selection],Rect2(760,212,360,192),false)
+	var stats := [["强度",spec.power,100],["容量",spec.capacity,80],["频率",roundi(1/spec.interval),15]]
+	if selection>=15:
+		stats=[["强度",spec.power,100],["数量",spec.capacity,2],["持续",spec.duration,9]]
+	for i in 3:
+		var stat: Array=stats[i]
+		label(712,434+i*30,stat[0],16,MUTED,bold)
+		rect(775,421+i*30,313,10,LINE)
+		rect(775,421+i*30,313*float(stat[1])/stat[2],10,MINT)
+		label(1131,434+i*30,str(stat[1]),17,MILK,display,true)
+	button("buy","购买并装备    ₵ %d"%spec.price if game.economy else "免费装备",706,508,470,46,true)
+	rect(80,587,1120,1,LINE)
+	for i in 5:
+		var id: int=p.pack[i]
+		label(89+i*222,636,str(i+1)+"    "+(DB.item(id).title if id>=0 else "空栏位"),18,GOLD if p.slot==id else MUTED,bold)
+func map_card(id: int,x: float,y: float,key: String) -> void:
+	var path := "res://cards/%d.jpg"%id
+	if not cards.has(id) and ResourceLoader.exists(path): cards[id]=load(path)
+	rect(x,y,292,160,INK)
+	if cards.has(id): draw_texture_rect(cards[id],Rect2(x,y,292,111),false)
+	rect(x,y,5,160,GOLD)
+	label(x+18,y+143,game.arena.TITLES[id],19,MILK,bold)
+	label(x+235,y+142,"切换  ›",15,GOLD,bold,true)
+	buttons[key]=Rect2(x,y,292,160)
+	if over==key: draw_rect(buttons[key],GOLD,false,2)

@@ -6,9 +6,10 @@ out.mkdir(exist_ok=True)
 exe=sys.argv[1] if len(sys.argv)>1 else 'godot'
 workers={}
 full='--full' in sys.argv
+sync='--sync' in sys.argv
 def start(role):
     console=(out/(role+'.txt')).open('w',encoding='utf-8')
-    args=[exe,'--headless','--path',str(root/'game'),'--max-fps','60','--log-file',str(out/(role+'.log')),'--script','res://tests/full.gd' if full else 'res://tests/net.gd','--',role]
+    args=[exe,'--headless','--path',str(root/'game'),'--max-fps','60','--log-file',str(out/(role+'.log')),'--script','res://tests/full.gd' if full else ('res://tests/sync.gd' if sync else 'res://tests/net.gd'),'--',role]
     workers[role]=subprocess.Popen(args,stdout=console,stderr=subprocess.STDOUT)
     console.close()
 def read(role):
@@ -26,7 +27,7 @@ try:
     start('client')
     if not full:
         wait_message('ADD_EIGHT',15)
-        for n in range(8): start('extra'+str(n))
+        for n in range(1 if sync else 8): start('extra'+str(n))
     for p in workers.values(): p.wait(210 if full else 40)
     for role,p in workers.items():
         data=read(role)

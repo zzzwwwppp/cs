@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/kit/14.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 14
+title = "泰坦"
+category = 4
+pocket = 0
+capacity = 80
+power = 22
+interval = 0.126
+load_time = 3.1
+price = 3900
+optics = PackedInt32Array(4)
+reach = 0.72
+distance = 85
+radius = 0
+duration = 0
+frequency = 569
+motion = 1.062
+accent = Color(0.27059, 0.79608, 1.00000, 1)
+model = ExtResource("2")
+icon = "res://icons/14.png"

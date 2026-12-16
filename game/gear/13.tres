@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/kit/13.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 13
+title = "熔岩"
+category = 4
+pocket = 0
+capacity = 10
+power = 52
+interval = 0.48
+load_time = 2.26
+price = 2400
+optics = PackedInt32Array(1)
+reach = 0.55
+distance = 16
+radius = 0
+duration = 0
+frequency = 1013
+motion = 1.039
+accent = Color(1.00000, 0.40784, 0.14118, 1)
+model = ExtResource("2")
+icon = "res://icons/13.png"
