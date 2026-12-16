@@ -20,7 +20,10 @@ func run() -> void:
 		vp.add_child(lamp)
 		lamp.rotation_degrees = Vector3(-39,58,0) if i==0 else Vector3(29,-118,0)
 		lamp.light_energy = 1.18 if i==0 else 0.79
+	var hd=OS.get_cmdline_user_args().has("hd")
+	if hd:vp.size=Vector2i(900,480)
 	for item in Catalog.KIT:
+		if hd and item.id>=15:continue
 		var model: Node3D = item.make_model("preview")
 		vp.add_child(model)
 		var box: AABB
@@ -39,5 +42,5 @@ func run() -> void:
 		var image := vp.get_texture().get_image()
 		image.save_png(ProjectSettings.globalize_path(item.icon))
 		model.queue_free()
-	print("RENDERED 24")
+	print("RENDERED ",15 if hd else 24)
 	quit()

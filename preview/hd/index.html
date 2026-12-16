@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跃港行动 | 2.2 美术展厅</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1521;color:#eef5ff;font:15px/1.55 "Microsoft YaHei UI",sans-serif}
+main{max-width:1480px;margin:0 auto;padding:22px 32px}header,nav,footer,#list,#views,.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,.row,footer{justify-content:space-between}header{border-bottom:1px solid #2a3b4a;padding-bottom:14px;margin-bottom:18px}
+h1,h2{margin:0;font-size:24px;letter-spacing:.04em}h2{font-size:20px}b{color:#ffcd50;letter-spacing:.16em;font-size:13px}
+button,a{font:inherit;cursor:pointer;border:none;color:#bfcede;background:#1a2a3b;padding:8px 14px;border-radius:4px;text-decoration:none}
+button:hover,a:hover{background:#30455c;color:white}button[aria-pressed=true]{background:#ffca42;color:#10243b;font-weight:bold}
+nav button{background:transparent;font-size:16px}.row{margin:15px 0}#list button,#views button{font-size:14px;padding:7px 13px}
+figure{--x:38%;margin:0;background:#182636;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:7px}
+figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none}
+#before{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+i{position:absolute;left:var(--x);width:2px;top:0;bottom:0;background:#fff;box-shadow:0 0 6px #152535}
+i::after{content:"◀   ▶";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:bold 15px/36px sans-serif;white-space:pre;background:#ffca42;color:#142b41;width:64px;border-radius:40px;text-align:center}
+figure span{position:absolute;top:16px;left:16px;padding:5px 14px;color:white;border-radius:4px;background:#08162be8}
+figure .new{left:auto;right:16px;color:#ffce54}
+figure input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid #ffd065}footer{margin-top:12px;gap:14px;color:#afc1d3}
+small{font:12px/1.6 "Segoe UI",sans-serif;letter-spacing:.1em;color:#8da5bc}a{font-size:14px}
+[hidden]{display:none!important}#scrub{width:clamp(120px,30vw,360px);accent-color:#ffca42}
+@media(min-width:1350px){figure{width:min(100%,calc((100vh - 300px)*1.77778));min-width:720px;margin:auto}}
+@media(max-width:780px){main{padding:15px}h1{font-size:20px}header{gap:14px}button,nav button,#list button,#views button{padding:6px 9px;font-size:13px}figure span{font-size:11px;top:6px;padding:3px 8px}}
+</style>
+<main>
+<header><div><b>///　PORT SHIFT　·　2.2</b><h1>跃港行动　美术展厅</h1></div><nav></nav></header>
+<div id="list"></div>
+<div class="row"><h2></h2><div id="views"></div></div>
+<figure>
+<img id="main" alt="实机画面">
+<div id="wipe"><img id="before" alt="旧版实机画面"><i></i><span>2.1 模型</span><span class="new">2.2 模型</span><input id="range" type="range" aria-label="拖动比较" min="0" max="100" value="38"></div>
+</figure>
+<footer><div id="hint"></div><div id="movie" hidden><button id="pause">暂停</button>　<input type="range" aria-label="检视动画帧" id="scrub" min="0" max="47" value="0"></div><a target="_blank" rel="noopener">查看原图 ↗</a></footer>
+<p><small>GODOT 4.6.1　 /　 BLENDER 5.3　 /　 本地实机采集</small></p>
+</main>
+<script>
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const people=['深蓝','寒锋','赤沙','暗影'],arms=['黑色皮革','棕色织物'];
+const kits=['弧光','流萤','星爆','雀鹰','黑曜','双星','疾风','蜂群','赤焰','极光','幻影','霜狼','雷鸣','熔岩','泰坦'];
+const order=[3,4,5,1,6,7,0,8,9,10,2,11,12,13,14];
+const names=['deep','frost','sand','shade','black','umber'];
+const menus=['前后对比','人物','手套','装备','检视与开镜','制作与测试'];
+const lists=[['主菜单','第一人称'],people,arms,order.map(i=>kits[i]),['检视动画','红点','4×','8×','补给菜单'],['模型展厅','Blender 网格','UV 展开','十人同屏','16∶10','21∶9','1440p']];
+let page=0,index=0,view=0,frame=0,playing=false,timer=null;
+function group(target,values,chosen,fn){
+ const box=$(target);box.replaceChildren();
+ values.forEach((txt,i)=>{const b=document.createElement('button');b.textContent=txt;b.setAttribute('aria-pressed',i===chosen);b.onclick=()=>fn(i);box.append(b)});
+}
+function picture(src){
+ $('#main').src=src;$('a').href=src;$('#main').alt=$('h2').textContent
+}
+function displayFrame(n){frame=n;$('#scrub').value=n;picture('inspect_frames/'+pad(n)+'.jpg')}
+function playback(on){playing=on;$('#pause').textContent=on?'暂停':'播放';clearInterval(timer);if(on)timer=setInterval(()=>displayFrame((frame+1)%48),1000/30)}
+function render(){
+ playback(false);
+ group('nav',menus,page,n=>{page=n;index=view=0;render()});
+ group('#list',lists[page],index,n=>{index=n;view=0;render()});
+ let views=[],files=[],hint='点击右侧按钮打开原始分辨率截图。',i=index,k=order[i];
+ $('h2').textContent=lists[page][i];
+ $('#wipe').hidden=page!==0;$('#movie').hidden=!(page===4&&i===0);
+ if(page===0){files=[i?'new':'menu_after'];$('#before').src=(i?'old':'menu_before')+'.png';hint='拖动分界线对比旧版与高清模型。两侧均在 2.2 中用同一机位拍摄。'}
+ if(page===1){views=['近景','正面','侧面','背面','材质'];files=['portrait'+i,'hero'+i+'-0','hero'+i+'-1','hero'+i+'-2','textures/'+names[i]];hint=['蓝队','蓝队','红队','红队'][i]+'　·　47 根骨骼　·　'+[29960,29988,30128,29488][i]+' 个三角面'}
+ if(page===2){views=['近景','双臂','材质'];files=['glove'+i,'hands'+i,'textures/'+names[4+i]];hint='每只手有五根独立手指，双臂共 35 根骨骼。'}
+ if(page===3){views=['展厅','第一人称','材质'];files=['model'+pad(k),'play'+pad(k),'textures/p'+pad(k)];hint='装备 ID　'+pad(k)+'　 /　 展厅和第一人称使用同一套高清外观。'}
+ if(page===4){files=[['','sight','zoom0','zoom1','shop22'][i]];if(!i)hint='弧光　·　48 帧实机画面'}
+ if(page===5){files=[['studio','blender_mesh','blender_uv','ten','first1680x1050','first2520x1080','first2560x1440'][i]];if(i===3)hint='十个角色同屏的本机渲染测试。';if(i>3){views=['第一人称','开镜','菜单'];let wh=files[0].slice(5);files=['first'+wh,'lens'+wh,'lobby'+wh]}}
+ group('#views',views,view,n=>{view=n;render()});
+ if(page===4&&!i){displayFrame(0);playback(true)}else{picture(files[view]+'.png')}
+ if(files[view].startsWith('textures/'))hint='由左到右依次为底色、切线空间法线、ORM、曲率与材质编号及高度。原图均为 2048 × 2048。';
+ $('#hint').textContent=hint;
+}
+$('#range').oninput=e=>$('figure').style.setProperty('--x',e.target.value+'%');
+$('#pause').onclick=()=>playback(!playing);
+$('#scrub').oninput=e=>{playback(false);displayFrame(+e.target.value)};
+render()
+</script>
+</html>

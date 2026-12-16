@@ -1,4 +1,35 @@
-# 跃港行动 2.1 图册
+# 跃港行动 2.2 图册
+
+[打开离线展厅](preview/hd/index.html) · [同屏测试](preview/hd/ten.png) · [Blender 网格](preview/hd/blender_mesh.png) · [UV](preview/hd/blender_uv.png)
+
+[黑色皮革手套](preview/hd/glove0.png) · [棕色织物手套](preview/hd/glove1.png) · [红点](preview/hd/sight.png) · [4 倍](preview/hd/zoom0.png) · [8 倍](preview/hd/zoom1.png)
+
+| 人物 | 展示 | 正面 | 侧面 | 背面 |
+| --- | --- | --- | --- | --- |
+| 深蓝 | [近景](preview/hd/portrait0.png) | [正面](preview/hd/hero0-0.png) | [侧面](preview/hd/hero0-1.png) | [背面](preview/hd/hero0-2.png) |
+| 寒锋 | [近景](preview/hd/portrait1.png) | [正面](preview/hd/hero1-0.png) | [侧面](preview/hd/hero1-1.png) | [背面](preview/hd/hero1-2.png) |
+| 赤沙 | [近景](preview/hd/portrait2.png) | [正面](preview/hd/hero2-0.png) | [侧面](preview/hd/hero2-1.png) | [背面](preview/hd/hero2-2.png) |
+| 暗影 | [近景](preview/hd/portrait3.png) | [正面](preview/hd/hero3-0.png) | [侧面](preview/hd/hero3-1.png) | [背面](preview/hd/hero3-2.png) |
+
+| ID | 装备 | 展厅 | 第一人称 | 贴图 |
+| --- | --- | --- | --- | --- |
+| 00 | 弧光 | [展示](preview/hd/model00.png) | [实机](preview/hd/play00.png) | [PBR](preview/hd/textures/p00.png) |
+| 01 | 流萤 | [展示](preview/hd/model01.png) | [实机](preview/hd/play01.png) | [PBR](preview/hd/textures/p01.png) |
+| 02 | 星爆 | [展示](preview/hd/model02.png) | [实机](preview/hd/play02.png) | [PBR](preview/hd/textures/p02.png) |
+| 03 | 雀鹰 | [展示](preview/hd/model03.png) | [实机](preview/hd/play03.png) | [PBR](preview/hd/textures/p03.png) |
+| 04 | 黑曜 | [展示](preview/hd/model04.png) | [实机](preview/hd/play04.png) | [PBR](preview/hd/textures/p04.png) |
+| 05 | 双星 | [展示](preview/hd/model05.png) | [实机](preview/hd/play05.png) | [PBR](preview/hd/textures/p05.png) |
+| 06 | 疾风 | [展示](preview/hd/model06.png) | [实机](preview/hd/play06.png) | [PBR](preview/hd/textures/p06.png) |
+| 07 | 蜂群 | [展示](preview/hd/model07.png) | [实机](preview/hd/play07.png) | [PBR](preview/hd/textures/p07.png) |
+| 08 | 赤焰 | [展示](preview/hd/model08.png) | [实机](preview/hd/play08.png) | [PBR](preview/hd/textures/p08.png) |
+| 09 | 极光 | [展示](preview/hd/model09.png) | [实机](preview/hd/play09.png) | [PBR](preview/hd/textures/p09.png) |
+| 10 | 幻影 | [展示](preview/hd/model10.png) | [实机](preview/hd/play10.png) | [PBR](preview/hd/textures/p10.png) |
+| 11 | 霜狼 | [展示](preview/hd/model11.png) | [实机](preview/hd/play11.png) | [PBR](preview/hd/textures/p11.png) |
+| 12 | 雷鸣 | [展示](preview/hd/model12.png) | [实机](preview/hd/play12.png) | [PBR](preview/hd/textures/p12.png) |
+| 13 | 熔岩 | [展示](preview/hd/model13.png) | [实机](preview/hd/play13.png) | [PBR](preview/hd/textures/p13.png) |
+| 14 | 泰坦 | [展示](preview/hd/model14.png) | [实机](preview/hd/play14.png) | [PBR](preview/hd/textures/p14.png) |
+
+# 跃港行动 2.1 历史截图与地图
 
 所有截图来自本机 Godot 运行画面。装备静物图由 Godot 加载 Blender GLB 后通过透明背景视口渲染。
 

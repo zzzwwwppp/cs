@@ -1,6 +1,15 @@
 extends Node3D
 
 const HARBOR = preload("res://assets/harbor.glb")
+const Actor=preload("res://scripts/hd_actor.gd")
+static func character(team: int,variant:=0) -> Node3D:
+	var idx=variant%2+(0 if team else 2)
+	if not Gear.Spec.legacy and ResourceLoader.exists("res://assets/hd/characters/"+Actor.KEYS[idx]+".glb"):
+		var unit=Actor.new()
+		unit.prepare(idx)
+		return unit
+	return MODELS[team].instantiate()
+
 const MODELS = [preload("res://assets/coral.glb"), preload("res://assets/azure.glb")]
 const Gear = preload("res://scripts/catalog.gd")
 var preview := Node3D.new()
@@ -55,14 +64,19 @@ func _ready() -> void:
 	lens.look_at(Vector3(-1.55, 1.27, 5.7))
 	# The title screen uses the actual scene and game meshes.
 	for team in 2:
-		var bot := MODELS[team].instantiate() as Node3D
+		var bot := character(team)
 		preview.add_child(bot)
 		bot.position = Vector3(1.48, 0, 7.34) if team == 0 else Vector3(-0.14, 0, 6.75)
 		bot.rotation.y = -2.44 if team == 0 else 2.98
-		bot.get_node("LegL").rotation.x = 0.27
-		bot.get_node("LegR").rotation.x = -0.27
+		if not bot is Actor:
+			bot.get_node("LegL").rotation.x = 0.27
+			bot.get_node("LegR").rotation.x = -0.27
 		var prop := Gear.item(team*2).make_model("third")
 		bot.add_child(prop)
+		if bot is Actor:
+			bot.prop=prop
+			bot.advance(.1)
+			continue
 		prop.position = Vector3(0.19, 1.14, -0.43)
 		prop.rotation_degrees = Vector3(-14, 42, 7)
 	for pos in [Vector3(0, 0, 10), Vector3(13, 0, 15), Vector3(-13, 0, 14), Vector3(0,0,-8), Vector3(14,0,6)]:
@@ -70,7 +84,7 @@ func _ready() -> void:
 		add_child(bot)
 		bot.position = pos
 		bot.rotation.y = PI
-		bot.add_child(MODELS[1].instantiate())
+		bot.add_child(character(1,targets.size()))
 		var col := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
 		shape.size = Vector3(0.8, 1.86, 0.65)
@@ -94,6 +108,8 @@ func mode(menu: bool, solo: bool) -> void:
 
 func tick_targets(delta: float) -> void:
 	for bot in targets:
+		if bot.visible and bot.get_child(0) is Actor:
+			bot.get_child(0).advance(delta)
 		if not bot.visible:
 			var t: float = bot.get_meta("wake") - delta
 			bot.set_meta("wake", t)
@@ -108,6 +124,9 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	for i in 2:
 		var bot := preview.get_child(i)
+		if bot is Actor:
+			bot.advance(delta)
+			continue
 		bot.get_node("Helmet").rotation.y = sin(elapsed*0.76+i*2.0)*0.13
 		bot.get_node("Helmet").position.y = 1.39 + 0.009*sin(elapsed*2.3+i)
 
@@ -120,9 +139,10 @@ func load_level(id: int) -> void:
 	district = load("res://assets/%s.glb"%LEVELS[id]).instantiate()
 	add_child(district)
 	var navigation := NavigationRegion3D.new()
-	navigation.name="NavigationReserve"
-	navigation.enabled=false
-	navigation.navigation_mesh=NavigationMesh.new()
+	navigation.name="Routes"
+	navigation.navigation_mesh=load("res://navigation/zone%d.res"%id)
+	NavigationServer3D.map_set_cell_size(get_world_3d().navigation_map,.15)
+	NavigationServer3D.map_set_cell_height(get_world_3d().navigation_map,.10)
 	district.add_child(navigation)
 	var terrain := StaticBody3D.new()
 	district.add_child(terrain)

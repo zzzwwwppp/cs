@@ -45,7 +45,7 @@ func put(key: int, entry: Dictionary) -> void:
 			model.scale = Vector3.ONE*1.22
 	else:
 		make_zone(node,entry.id,key)
-		game.sound.play("pulse"+str(entry.id),-3.0)
+		game.sound.emit_at("pulse"+str(entry.id),entry.pos,-3.)
 		if game.has_method("impact"):
 			game.impact(entry.pos,DB.item(entry.id).accent)
 
@@ -146,6 +146,7 @@ func affect(e: Dictionary) -> void:
 			if pilot:
 				var factor := 1.0 if p.look_direction().dot(dest.direction_to(e.pos))>.15 else .36
 				if p.mine: blind(spec.duration*factor)
+				elif game.squad.brains.has(p.uid):game.squad.brains[p.uid].blind=spec.duration*factor
 				else: blind.rpc_id(p.uid,spec.duration*factor)
 		else:
 			game.damage(owner,p,spec.power)
@@ -210,4 +211,4 @@ func _process(dt: float) -> void:
 				if e.pulse<=0:
 					e.pulse=.42
 					if game.me:
-						game.sound.play("pulse0",-maxf(1,v.position.distance_to(game.me.position)*.55))
+						game.sound.emit_at("pulse0",v.position,-2.)

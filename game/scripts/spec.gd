@@ -30,7 +30,35 @@ func sight_text() -> String:
 
 static var enamel: ShaderMaterial
 
-func make_model(view: String) -> Node3D:
+const Surface=preload("res://assets/hd/materials/surface.gd")
+static var legacy=false
+# Hold common packed scenes while the short-lived instances are being switched.
+static var scenes={}
+static func cached(path:String)->PackedScene:
+	if not scenes.has(path):
+		if scenes.size()>=24:scenes.erase(scenes.keys()[0])
+		scenes[path]=load(path)
+	return scenes[path]
+
+func make_model(view: String,side:=1) -> Node3D:
+	var suffix="_lite" if view in ["third","drop"] else ""
+	var path="res://assets/hd/equipment/p%02d%s.glb"%[id,suffix]
+	if id<15 and not legacy and ResourceLoader.exists(path):
+		var hd=cached(path).instantiate()
+		hd.set_meta("hd",true)
+		Surface.finish(hd,view=="first")
+		if view=="first":
+			var gloves="res://assets/hd/arms/"+("black" if side==1 else "umber")+".glb"
+			if not ResourceLoader.exists(gloves):gloves="res://assets/hd/arms/black.glb"
+			var arms=cached(gloves).instantiate()
+			hd.add_child(arms)
+			Surface.finish(arms,true)
+			var sk: Skeleton3D=arms.find_child("Skeleton3D",true,false)
+			if id in [3,4,5]:
+				var fore=sk.find_bone("ForearmL")
+				sk.set_bone_pose_position(fore,sk.get_bone_pose_position(fore)+Vector3(-.021,-.063,.223))
+			hd.set_meta("wrist",hd.get_path_to(sk))
+		return hd
 	if not enamel:
 		enamel=ShaderMaterial.new()
 		enamel.shader=preload("res://scripts/enamel.gdshader")

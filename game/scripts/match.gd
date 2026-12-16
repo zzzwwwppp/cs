@@ -9,6 +9,9 @@ const PORT := 27816
 const LIMIT := 10
 const GOAL := 30
 const RESPAWN := 3.0
+var comms=preload("res://scripts/comms.gd").new()
+var room=preload("res://scripts/room.gd").new()
+var squad=preload("res://scripts/squad.gd").new()
 var arena := Arena.new()
 var ui := Interface.new()
 var sound := Sound.new()
@@ -37,13 +40,18 @@ var jump := false
 var tap := false
 var mouse_grace := 0.0
 var input_time := 0.0
+var serial:=0
 var net_time := 0.0
 var sensitivity := 1.0
 var volume := 0.65
-var options := {"fov":79,"zoom_sens":55,"transition":14,"hold":0,"reticle":0,"dim":1,"quality":2}
+var prefs=preload("res://scripts/preferences.gd").new()
+var options:Dictionary=prefs.options
 var cfg := ConfigFile.new()
 
 func _ready() -> void:
+	room.setup(self)
+	squad.game=self
+	add_child(squad)
 	add_child(arena)
 	add_child(sound)
 	add_child(effects)
@@ -57,8 +65,9 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(_lost)
 	multiplayer.peer_disconnected.connect(_left)
 	cfg.load("user://settings.cfg")
-	for key in options:
-		options[key] = int(cfg.get_value("prefs",key,options[key]))
+	prefs.init(cfg)
+	Input.use_accumulated_input=false
+	if DisplayServer.get_name()!="headless":Engine.max_fps=prefs.CAPS[options.limit]
 	sensitivity = clampf(cfg.get_value("prefs","look",1.0),0.3,2.5)
 	volume = clampf(cfg.get_value("prefs","audio",0.65),0,1)
 	sound.volume = volume
@@ -70,9 +79,12 @@ func _ready() -> void:
 	local_ip = addresses()
 	ui.game = self
 	add_child(ui)
+	comms.setup(self)
 	ui.open("home")
 
 func save_options() -> void:
+	prefs.save(cfg)
+	if DisplayServer.get_name()!="headless":Engine.max_fps=prefs.CAPS[options.limit]
 	cfg.set_value("prefs","look",sensitivity)
 	cfg.set_value("prefs","audio",volume)
 	cfg.set_value("prefs","nick",nickname)
@@ -86,7 +98,9 @@ func save_options() -> void:
 		apply_camera()
 
 func apply_camera() -> void:
-	me.base_fov = clampf(options.fov,60,100)
+	me.base_fov = clampf(options.fov,60,110)
+	me.sway=options.sway*.01
+	me.prefs=prefs
 	me.zoom_rate = clampf(options.transition,5,30)
 	me.cancel_aim()
 
@@ -120,6 +134,14 @@ func addresses() -> String:
 		normal = others
 	return "  /  ".join(normal) if not normal.is_empty() else "未检测到局域网地址"
 
+func skirmish(number:int,difficulty:int):
+	economy=false
+	squad.offline=true
+	squad.level=clampi(difficulty,0,3)
+	start_host(true)
+	squad.resize(clampi(number,1,9))
+	ui.notice("人机对战   /   "+squad.LEVELS[squad.level]+"   /   率先达到 30 分")
+
 func start_host(practice: bool) -> void:
 	if not practice:
 		var peer := ENetMultiplayerPeer.new()
@@ -133,7 +155,7 @@ func start_host(practice: bool) -> void:
 	solo = practice
 	active = true
 	arena.load_level(map_id)
-	arena.mode(false,solo)
+	arena.mode(false,solo and not squad.offline)
 	_register_player(1, nickname)
 	_ui_play()
 
@@ -165,6 +187,10 @@ func leave(message := "") -> void:
 	if active or waiting > 0:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	comms.clear()
+	room.reset()
+	ui.pass_box.clear()
+	squad.clear()
 	field.reset()
 	effects.reset()
 	active = false
@@ -191,7 +217,10 @@ func leave(message := "") -> void:
 func _left(id: int) -> void:
 	if server and players.has(id):
 		disappear(id)
+		room.departed(id)
 		_announce_left.call_deferred(id)
+		squad.fill.call_deferred()
+		room.publish.call_deferred()
 
 func _announce_left(id: int) -> void:
 	if server and not solo and players.size()>1 and not players.has(id):
@@ -201,7 +230,10 @@ func _announce_left(id: int) -> void:
 func disappear(id: int) -> void:
 	if players.has(id):
 		var p: Pilot = players[id]
-		ui.notice(p.nick+" 已离开")
+		comms.forget(id)
+		if id>0:
+			comms.append(p.nick+" 已离开")
+			ui.notice(p.nick+" 已离开")
 		players.erase(id)
 		p.queue_free()
 
@@ -210,8 +242,12 @@ func introduce(title: String) -> void:
 	if not server:
 		return
 	var id := multiplayer.get_remote_sender_id()
+	if id<=1 or room.blocked.has(id):return
+	if not players.has(id):squad.vacancy()
 	if players.size() < LIMIT and not players.has(id):
 		_register_player(id,title)
+		squad.fill()
+		room.joined(id)
 
 @rpc("authority","call_remote","reliable")
 func rules(paid: bool, seconds: int, bonus: int, level: int, round_id: int) -> void:
@@ -221,6 +257,8 @@ func rules(paid: bool, seconds: int, bonus: int, level: int, round_id: int) -> v
 	effects.reset()
 	arena.load_level(level)
 	if active:
+		room.phase="play"
+		room.loaded_scene=null
 		arena.mode(false,false)
 		victor=-1
 		_ui_play()
@@ -286,14 +324,18 @@ func appear(id: int, title: String, side: int, pos: Vector3, life: int) -> void:
 			active = true
 			arena.mode(false,false)
 			_ui_play()
-	elif active:
+	elif active and id>0:
+		comms.append(title+" 加入了"+["红队","蓝队"][side])
 		ui.notice(title+" 加入了"+["红队","蓝队"][side])
 
 func _ui_play() -> void:
+	if room.phase=="room":return
 	sound.ambience(map_id)
+	sound.play("start")
+	sound.speak("对局开始")
 	ui.reset()
 	ui.open("play")
-	ui.notice("练习模式   /   击中蓝色训练靶" if solo else "已加入"+["红队","蓝队"][me.team]+"   /   率先达到 30 分")
+	ui.notice("练习模式   /   击中蓝色训练靶" if solo and not squad.offline else "已加入"+["红队","蓝队"][me.team]+"   /   率先达到 30 分")
 	jump = false
 	tap = false
 
@@ -305,10 +347,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		ui.escape()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_B and active and me.hp>0 and ui.page in ["play","shop"]:
+	var key=prefs.translate(event.physical_keycode) if event is InputEventKey else null
+	if event is InputEventKey and event.pressed and not event.echo and key==KEY_B and active and me.hp>0 and ui.page in ["play","shop"]:
 		ui.selection=me.slot
 		ui.open("play" if ui.page=="shop" else "shop")
 		return
+	if active and ui.page=="play" and event is InputEventKey and event.pressed and not event.echo:
+		if key in [KEY_U,KEY_Y]:
+			comms.begin(key==KEY_U)
+			return
+		if key==KEY_C:
+			ui.open("wheel")
+			return
 	if not active or ui.page!="play" or me.hp<=0:
 		return
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
@@ -317,9 +367,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mouse_grace>0: return
 		var factor := sensitivity
 		if me.aim:
-			factor *= float(options.zoom_sens)*.01 / me.magnification
+			factor *= float(options.zoom_sens)*.0001*options.get("z"+str(me.zoom()),100) / me.magnification
 		me.rotation.y = wrapf(me.rotation.y-event.screen_relative.x*0.0022*factor,-PI,PI)
 		me.pitch = clampf(me.pitch-event.screen_relative.y*0.0022*factor,-1.46,1.46)
+		me.camera.rotation.x=me.pitch
+		me.inertia=(me.inertia+event.screen_relative*.00011).limit_length(.019)
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		tap = true
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
@@ -333,7 +385,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					action(choice)
 					break
 	if event is InputEventKey and event.pressed and not event.echo:
-		match event.physical_keycode:
+		match key:
 			KEY_SPACE: jump = true
 			KEY_R: action(30)
 			KEY_F:
@@ -344,7 +396,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_G: action(31)
 			KEY_E: action(32,field.nearest(me))
 			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5:
-				var index: int = me.pack[event.physical_keycode-KEY_1]
+				var index: int = me.pack[key-KEY_1]
 				if index>=0: action(index)
 				else: ui.notice("空栏位   /   按 B 选择装备")
 
@@ -355,15 +407,18 @@ func action(command: int, object_id: int=-1) -> void:
 	if server:
 		_equip(me,command,object_id)
 	else:
-		equip.rpc_id(1,me.life,command,object_id)
+		serial+=1
+		equip.rpc_id(1,me.life,command,object_id,serial)
 
 @rpc("any_peer","call_remote","reliable")
-func equip(life: int, command: int, object_id: int) -> void:
+func equip(life: int, command: int, object_id: int, seq: int) -> void:
 	var p: Pilot = players.get(multiplayer.get_remote_sender_id())
-	if server and p and p.life==life:
+	if server and room.phase=="play" and p and p.life==life and seq>p.last_order:
+		p.last_order=seq
 		_equip(p,command,object_id)
 
 func supply(p: Pilot, message: String="", cue: String="") -> void:
+	if p.uid<0:return
 	if p.mine:
 		if message: ui.notice(message)
 		if cue: sound.play(cue)
@@ -457,21 +512,22 @@ func _physics_process(dt: float) -> void:
 			_failed()
 		else:
 			waiting -= dt
-	if not active or victor>=0:
+	if not active or victor>=0 or room.phase!="play":
 		return
-	if solo:
+	if solo and not squad.offline:
 		arena.tick_targets(dt)
 	if server:
 		buy_left=maxf(buy_left-dt,0)
 		field.tick(dt)
-		for p in players.values():
-			_tick_status(p,dt)
+		for id in players:
+			_tick_status(players[id],dt)
+		squad.tick(dt)
+		if victor>=0:return
 	if me.hp<=0 and ui.page=="shop": ui.open("play")
 	var controls: bool = ui.page == "play"
 	if me.hp>0:
 		if me.position.y < -4.2: me.position=spawn_point(me.team,0)
-		if me.walk(dt,controls,jump):
-			sound.footstep(map_id,me.position)
+		me.walk(dt,controls,jump)
 		var pressed := controls and (tap or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 		if server:
 			if pressed:
@@ -480,10 +536,11 @@ func _physics_process(dt: float) -> void:
 			input_time -= dt
 			if input_time<=0.0 or tap:
 				input_time = 1.0/30
-				motion.rpc_id(1,me.life,me.position,me.rotation.y,me.pitch,me.duck,me.speed,pressed,me.aim)
+				serial+=1
+				motion.rpc_id(1,me.life,me.position,me.rotation.y,me.pitch,me.duck,me.speed,pressed,me.aim,serial,me.inspect)
 	jump = false
 	tap = false
-	if server and not solo and players.size()>1 and victor<0:
+	if server and not solo and squad.human_count()>1 and victor<0:
 		net_time -= dt
 		if net_time<=0.0:
 			net_time = 0.05
@@ -508,14 +565,17 @@ func _tick_status(p: Pilot, dt: float) -> void:
 func _process(dt: float) -> void:
 	mouse_grace=maxf(0,mouse_grace-dt)
 	if active:
-		for p in players.values():
-			p.animate(dt)
+		for id in players:
+			players[id].animate(dt)
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)
-func motion(life: int, pos: Vector3, yaw: float, tilt: float, low: bool, pace: float, pressed: bool, sight: int) -> void:
+func motion(life: int, pos: Vector3, yaw: float, tilt: float, low: bool, pace: float, pressed: bool, sight: int, seq:int, examine:float) -> void:
 	var p: Pilot = players.get(multiplayer.get_remote_sender_id())
-	if not server or not p or p.life!=life or victor>=0 or p.hp<=0:
+	if not server or room.phase!="play" or not p or p.life!=life or victor>=0 or p.hp<=0:
 		return
+	if seq<=p.last_input or not is_finite(examine):return
+	p.last_input=seq
+	p.inspect=clampf(examine,0,1.6)
 	if not pos.is_finite() or not is_finite(yaw+tilt+pace) or absf(pos.x)>22 or absf(pos.z)>28 or pos.y< -3.8 or pos.y>9:
 		return
 	p.pose(pos,yaw,clampf(tilt,-1.46,1.46),low,clampf(pace,0,9))
@@ -555,6 +615,8 @@ func damage(p: Pilot, other, amount: int) -> bool:
 	var defeated := ""
 	if other is Pilot and other.team!=p.team and other.hp>0 and other.protection<=0:
 		confirmed = true
+		if other.mine:injury(p.position)
+		elif other.uid>1:injury.rpc_id(other.uid,p.position)
 		var absorb := mini(other.armor,amount)
 		other.armor-=absorb
 		amount-=absorb
@@ -568,7 +630,7 @@ func damage(p: Pilot, other, amount: int) -> bool:
 			other.alive(false)
 			down=true
 			defeated=other.nick
-	elif solo and other in arena.targets and other.visible:
+	elif solo and other is StaticBody3D and other in arena.targets and other.visible:
 		confirmed=true
 		var health: int = other.get_meta("hp")-amount
 		other.set_meta("hp",health)
@@ -593,6 +655,10 @@ func damage(p: Pilot, other, amount: int) -> bool:
 
 	return confirmed
 
+@rpc("authority","call_remote","unreliable",2)
+func injury(source:Vector3):
+	if me:ui.overlay.hurt(me,source)
+
 @rpc("authority","call_remote","reliable")
 func point(id: int, defeated: String) -> void:
 	var p: Pilot = players.get(id)
@@ -600,6 +666,7 @@ func point(id: int, defeated: String) -> void:
 		return
 	ui.feed(p.nick,defeated,p.team)
 	if p.mine:
+		ui.overlay.point(self)
 		ui.notice("击败  "+defeated)
 		sound.play("point")
 
@@ -612,7 +679,8 @@ func flash(id: int, index: int, end: Vector3, confirmed: bool, normal: Vector3) 
 	if p.mine and confirmed:
 		ui.hit = 0.17
 		sound.play("hit")
-	sound.play("pulse"+str(index),0.0 if p.mine else -9.0-me.position.distance_to(p.position)*0.6)
+	if p.mine:sound.play("pulse"+str(index))
+	else:sound.emit_at("pulse"+str(index),p.eye(),-3.)
 	if DisplayServer.get_name()=="headless":
 		return
 	var start := p.hands.to_global(Vector3(0,0.01,-DB.item(index).reach))
@@ -629,11 +697,11 @@ func _publish(reliable: bool) -> void:
 	sequence += 1
 	var rows := []
 	for p in players.values():
-		# One 88-byte row per player. Fixed-point positions in mm, time in ms.
+		# One 92-byte row per player. Fixed-point positions in mm, time in ms.
 		rows.append(PackedInt32Array([p.uid,p.life,roundi(p.position.x*1000),roundi(p.position.y*1000),
 			roundi(p.position.z*1000),roundi(p.rotation.y*10000),roundi(p.pitch*10000),int(p.duck),
 			roundi(p.speed*100),p.hp,p.kills,p.deaths,p.slot,p.ammo[p.slot],roundi(p.reload_left*1000),
-			roundi(p.respawn*1000),roundi(p.protection*1000),p.aim,p.armor,p.helmet,p.cash,roundi(p.use_time*1000)]))
+			roundi(p.respawn*1000),roundi(p.protection*1000),p.aim,p.armor,p.helmet,p.cash,roundi(p.use_time*1000),roundi(p.inspect*1000)]))
 	if reliable:
 		checkpoint.rpc(sequence,stage,score,victor,rows,buy_left)
 	else:
@@ -671,20 +739,26 @@ func state(seq: int, round_id: int, points: Array, winner: int, rows: Array, rem
 		p.reload_left = row[14]*0.001
 		p.respawn = row[15]*0.001
 		p.protection = row[16]*0.001
-		if not p.mine: p.aim = row[17]
+		if not p.mine:
+			p.aim = row[17]
+			p.inspect=row[22]*.001
 		p.armor = row[18]
 		p.helmet = row[19]
 		p.cash = row[20]
 		p.use_time = row[21]*.001
 		if p.reload_left>0: p.cancel_aim()
 		p.alive(p.hp>0)
-	if winner>=0 and victor<0:
-		finish()
+	var ended=winner>=0 and victor<0
 	victor = winner
+	if ended:finish()
 
 func finish() -> void:
+	if room.enabled:room.auto_back=12.
+	for p in players.values():p.victory=p.team==victor
+	ui.overlay.finish(self)
 	ui.open("end")
 	sound.play("win")
+	sound.speak(["红队","蓝队"][victor]+"获胜")
 
 func switch_level(level: int) -> void:
 	if not server or not active or level not in range(5): return
@@ -695,6 +769,7 @@ func switch_level(level: int) -> void:
 func rematch(changing:=false) -> void:
 	if not server or (victor<0 and not changing):
 		return
+	room.round_time=0.
 	stage += 1
 	if not solo:
 		rules.rpc(economy,buy_seconds,reward,map_id,stage)
@@ -703,7 +778,7 @@ func rematch(changing:=false) -> void:
 	buy_left=buy_seconds
 	score = [0,0]
 	victor = -1
-	arena.mode(false,solo)
+	arena.mode(false,solo and not squad.offline)
 	var counts := [0,0]
 	for p in players.values():
 		p.kills = 0

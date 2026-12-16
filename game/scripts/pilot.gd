@@ -18,8 +18,18 @@ var magnification := 1.0
 var alignment := 0.0
 var base_fov := 79.0
 var zoom_rate := 12.0
+var sway:=.7
+var prefs
+var inertia:=Vector2.ZERO
+var bump:=0.
+var eye_y:=1.56
 var running := false
 var breath := 0.0
+var run_pose := 0.0
+var old_item: Node3D
+var victory=false
+var last_input=-1
+var last_order=-1
 var uid: int
 
 func cancel_aim() -> void:
@@ -88,12 +98,38 @@ func init(id: int, title: String, side: int, owned: bool) -> void:
 		camera.near = 0.025
 		camera.current = true
 		camera.add_child(hands)
+		# Camera fill affects only view meshes on layer 18. World lighting is untouched.
+		var fill=DirectionalLight3D.new()
+		camera.add_child(fill)
+		fill.light_cull_mask=1<<17
+		fill.rotation_degrees=Vector3(-32,-38,0)
+		fill.light_color=Color("fff3e2")
+		fill.light_energy=1.23
+		fill.shadow_enabled=false
 	else:
-		render_model = Arena.MODELS[team].instantiate()
+		render_model = Arena.character(team,posmod(uid,2))
 		add_child(render_model)
 		render_model.top_level = true
 		render_model.add_child(hands)
+		if render_model is Arena.Actor: render_model.prop=hands
 	set_tool(0)
+
+func change_side(side:int):
+	if side==team:return
+	team=side
+	if mine:
+		gear.queue_free()
+		gear=spec.make_model("first",team)
+		hands.add_child(gear)
+		return
+	render_model.remove_child(hands)
+	render_model.queue_free()
+	render_model=Arena.character(side,posmod(uid,2))
+	add_child(render_model)
+	render_model.top_level=true
+	render_model.global_transform=global_transform
+	render_model.add_child(hands)
+	if render_model is Arena.Actor:render_model.prop=hands
 
 func set_tool(index: int) -> void:
 	if spec and slot==index:
@@ -108,9 +144,13 @@ func set_tool(index: int) -> void:
 	slot = index
 	spec = DB.item(slot)
 	if gear:
-		gear.hide()
-		gear.queue_free()
-	gear = spec.make_model("first" if mine else "third")
+		if mine and gear.has_meta("hd") and slot<15:
+			if is_instance_valid(old_item):old_item.queue_free()
+			old_item=gear
+		else:
+			gear.hide()
+			gear.queue_free()
+	gear = spec.make_model("first" if mine else "third",team)
 	hands.add_child(gear)
 	draw_time = 0.28
 	use_time = 0
@@ -119,6 +159,10 @@ func set_tool(index: int) -> void:
 func spawn(pos: Vector3, number: int, shield: float) -> void:
 	cancel_aim()
 	running = false
+	victory=false
+	eye_y=1.56
+	bump=0.
+	inertia=Vector2.ZERO
 	inspect = 0
 	use_time = 0
 	life = number
@@ -146,7 +190,7 @@ func alive(on: bool) -> void:
 	collision_layer = 2 if on else 0
 	hands.visible = on
 	if not mine:
-		render_model.visible = on
+		if not render_model is Arena.Actor or on: render_model.visible = on
 
 func pose(pos: Vector3, angle: float, tilt: float, low: bool, pace: float) -> void:
 	position = pos
@@ -163,15 +207,16 @@ func walk(dt: float, active: bool, jump: bool) -> bool:
 	var low := false
 	var run := false
 	if active:
-		axes = Vector2(int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)),
-			int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))).normalized()
-		low = Input.is_key_pressed(KEY_CTRL)
-		run = Input.is_key_pressed(KEY_SHIFT)
+		axes = Vector2(int(prefs.held(KEY_D)) - int(prefs.held(KEY_A)),
+			int(prefs.held(KEY_S)) - int(prefs.held(KEY_W))).normalized()
+		low = prefs.held(KEY_CTRL)
+		run = prefs.held(KEY_SHIFT)
 	running = run and not low and axes.length_squared()>0
 	if running: cancel_aim()
 	var pace := 3.1 if low else (8.9 if run else 6.15)
 	var motion := transform.basis * Vector3(axes.x, 0, axes.y) * pace
-	var accel := 48.0 if is_on_floor() else 16.0
+	var floor_before:=is_on_floor()
+	var accel := (58.0 if axes==Vector2.ZERO else 42.) if floor_before else 15.0
 	velocity.x = move_toward(velocity.x, motion.x, accel*dt)
 	velocity.z = move_toward(velocity.z, motion.z, accel*dt)
 	if is_on_floor():
@@ -180,7 +225,10 @@ func walk(dt: float, active: bool, jump: bool) -> bool:
 		velocity.y -= 22.0*dt
 	var old := position
 	pose(position, rotation.y, pitch, low, 0)
+	var falling:=velocity.y
 	move_and_slide()
+	if floor_before and velocity.y>3.:bump=-.055
+	if not floor_before and is_on_floor() and falling< -3.:bump=maxf(-.14,falling*.011)
 	var traveled := Vector2(position.x-old.x, position.z-old.z).length()
 	speed = traveled / dt if is_on_floor() else 0.0
 	distance_walked += speed*dt
@@ -190,7 +238,7 @@ func walk(dt: float, active: bool, jump: bool) -> bool:
 	return false
 
 func eye() -> Vector3:
-	return position + Vector3.UP*(1.05 if duck else 1.56)
+	return position + Vector3.UP*(camera.position.y if mine else eye_y)
 
 func look_direction() -> Vector3:
 	return -Basis.from_euler(Vector3(pitch,rotation.y,0.0)).z
@@ -199,7 +247,8 @@ func animate(dt: float) -> void:
 	var blend := 1.0-exp(-22.0*dt)
 	mover += dt*speed*2.25
 	recoil = move_toward(recoil,0.0,dt*6.8)
-	var swing := sin(mover)*minf(speed/5.0,1.0)
+	var swing := sin(mover)*minf(speed/5.0,1.0)*sway
+	eye_y=lerpf(eye_y,1.05 if duck else 1.56,1.-exp(-17.*dt))
 	var reload_pose := sin(PI*clampf(reload_left/spec.load_time,0,1))
 	breath += dt*spec.motion
 	draw_time = maxf(0,draw_time-dt)
@@ -217,9 +266,12 @@ func animate(dt: float) -> void:
 			magnification = 1
 			alignment = 0
 		camera.fov = rad_to_deg(2*atan(tan(deg_to_rad(base_fov)*0.5)/magnification))
-		camera.position.y = 1.05 if duck else 1.56
+		bump=lerpf(bump,0.,1.-exp(-11.*dt))
+		inertia=inertia.lerp(Vector2.ZERO,1.-exp(-9.*dt))
+		camera.position.y=eye_y+(bump*sway+.012*absf(swing))*(1.-alignment)
+		camera.rotation.z=swing*.004*(1.-alignment)
 		camera.rotation.x = pitch
-		var idle := .002*sin(breath*3.1)
+		var idle := .0025*sin(breath*3.1)*sway
 		var palm := Vector3(.128+swing*.006-.094*showoff,-.133+absf(swing)*.005+idle-.062*rise-.047*reload_pose+.029*showoff+.033*toss,-.166+.012*recoil-.042*showoff-.072*toss)
 		var turn := Vector3(.03+recoil*.099*spec.motion+reload_pose*.59-rise*.5+toss*.72,.099+showoff*1.05,-reload_pose*.77+showoff*.43+rise*.34)
 		hands.scale = Vector3.ONE*(.31 if spec.reach>.69 else .36)
@@ -229,13 +281,45 @@ func animate(dt: float) -> void:
 		turn.y += sin(inspect*TAU/1.6)*.18*spec.motion
 		palm.z -= .045*showoff*spec.motion
 		palm.x += sin(PI*reload_left/spec.load_time)*.041*spec.motion
+		if gear.has_meta("hd"):
+			run_pose=lerpf(run_pose,float(running),1.-exp(-8.*dt))
+			var drop=sin(minf(draw_time/.28,1.)*PI)
+			if is_instance_valid(old_item):
+				if draw_time<.14:
+					old_item.queue_free()
+				else:
+					old_item.visible=true
+			else:
+				drop=rise
+			var focus=smoothstep(0.,1.,showoff)
+			var length_adjust=.052 if slot in [3,4,5] else 0.
+			palm=Vector3(.171+.008*swing-.096*focus,-.145+idle+.005*absf(swing)-.32*drop-.086*reload_pose-.081*run_pose+.052*focus,-.308-.09*focus-.048*reload_pose+.02*recoil-length_adjust)
+			turn=Vector3(.022+.077*recoil+.28*reload_pose-.44*drop-.28*run_pose,.139+.92*focus+.20*run_pose+sin(inspect*TAU/1.6)*.085,-.04-.43*reload_pose+.41*focus+.24*drop-.23*run_pose)
+			hands.scale=Vector3.ONE
+			palm+=Vector3(-inertia.x,inertia.y-bump*.3,0)*sway
+			hands.position=palm.lerp(Vector3(0,-.164,-.279),alignment)
+			hands.rotation=turn.lerp(Vector3.ZERO,alignment)
+			gear.visible=magnification<1.30 and (not is_instance_valid(old_item) or draw_time<.14)
+			var sk: Skeleton3D=gear.get_node(gear.get_meta("wrist"))
+			for finger in ["Index1L","Middle1L","Ring1L","Little1L","Thumb1L","Index1R","Index2L","Middle2L","Ring2L","Little2L","Thumb2L","Index2R"]:
+				var i=sk.find_bone(finger)
+				if i<0:continue
+				var bend=(sin(breath*2.7+i*.31)*.018-.1*focus-.18*reload_pose)*(.48 if "2" in finger else 1.)
+				sk.set_bone_pose_rotation(i,sk.get_bone_rest(i).basis.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,bend))
+			return
+		if is_instance_valid(old_item):old_item.queue_free()
 		var sight := Vector3(0,-.164*hands.scale.y,-.19)
 		hands.position = palm.lerp(sight,alignment)
 		hands.rotation = turn.lerp(Vector3.ZERO,alignment)
 		gear.visible = magnification<1.29
 	else:
+		var local_travel=transform.basis.inverse()*(position-render_model.global_position)*blend/maxf(dt,.0001)
+		var yaw_gap=angle_difference(render_model.rotation.y,rotation.y)
 		render_model.global_position = render_model.global_position.lerp(position,blend)
 		render_model.rotation.y = lerp_angle(render_model.rotation.y, rotation.y,blend)
+		if render_model is Arena.Actor:
+			render_model.step(self,dt,local_travel,yaw_gap)
+			return
 		render_model.scale.y = lerpf(render_model.scale.y,0.665 if duck else 1.0,blend)
 		render_model.get_node("Helmet").rotation.x = pitch*0.66
 		render_model.get_node("LegL").rotation.x = swing*0.63
