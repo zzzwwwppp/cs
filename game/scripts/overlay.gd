@@ -195,3 +195,4 @@ func feedback(ui):
 		ui.label(640,157,combo_text(),22,ui.GOLD,ui.bold,true)
 	radar(ui,false)
 	game.contest.targets.hud(ui)
+	if not game.me.aim:game.arena.climate.hud(ui,game.me)

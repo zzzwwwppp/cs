@@ -1,4 +1,4 @@
-# 跃港行动 2.4 美术资源与许可记录
+# 跃港行动 2.5 美术资源与许可记录
 
 | 范围 | 来源 | 许可与使用说明 |
 | --- | --- | --- |
@@ -21,3 +21,26 @@
 
 - game/scripts/systems/targets.gd 在运行时绘制据点、基地和飘动的双色旗。五张地图的点位独立存放在 game/rules 内。
 - game/portraits 下的四张头像由 game/tests/portraits24.gd 在 Godot 中拍摄项目原有角色。preview/v24 为本机游戏画面。未新增第三方素材。
+
+## 2.5 地图美术
+
+地标、道具、场景几何、碰撞和光照遮罩由项目脚本生成。五图使用以下 [Poly Haven 的 CC0 素材](https://polyhaven.com/license)。美术工程和游戏使用了通道重排、裁切缩放及调色版本。源码中的 art/maps25/sources.json 保存各下载地址、作者和 MD5。两个全景使用站点提供的 2K HDR 版本。
+
+| 原始资源 | 作者 |
+| --- | --- |
+| [asphalt_02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel |
+| [cracked_concrete](https://polyhaven.com/a/cracked_concrete) | Dimitrios Savva |
+| [concrete_wall_007](https://polyhaven.com/a/concrete_wall_007) | Dario Barresi、Rico Cilliers、Charlotte Baglioni |
+| [wood_planks](https://polyhaven.com/a/wood_planks) | Amal Kumar |
+| [rusty_metal_02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel |
+| [metal_plate](https://polyhaven.com/a/metal_plate) | Rob Tuytel |
+| [box_profile_metal_sheet](https://polyhaven.com/a/box_profile_metal_sheet) | Amal Kumar |
+| [painted_metal_shutter](https://polyhaven.com/a/painted_metal_shutter) | Dario Barresi、Rico Cilliers、Charlotte Baglioni |
+| [large_sandstone_blocks](https://polyhaven.com/a/large_sandstone_blocks) | Rob Tuytel |
+| [clay_plaster](https://polyhaven.com/a/clay_plaster) | Amal Kumar |
+| [cobblestone_floor_03](https://polyhaven.com/a/cobblestone_floor_03) | Rob Tuytel |
+| [snow_02](https://polyhaven.com/a/snow_02) | Rob Tuytel |
+| [dirty_tiles](https://polyhaven.com/a/dirty_tiles) | Matterfield、Jenelle van Heerden |
+| [brick_wall_001](https://polyhaven.com/a/brick_wall_001) | Rob Tuytel、Dimitrios Savva |
+| [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | 见来源页 |
+| [qwantani_dusk_2_puresky](https://polyhaven.com/a/qwantani_dusk_2_puresky) | 见来源页 |

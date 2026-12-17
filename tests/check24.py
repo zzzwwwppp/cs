@@ -14,6 +14,7 @@ MARKERS = {
     "rotation24": "PASS restored inventory",
     "stats24": "PASS nonparticipant excluded",
     "sites24": "SITES 4 ",
+    "doors25": "DOORS ERRORS 0",
     "matrix24": "MATRIX ERRORS 0",
     "round23": "ROUND ERRORS 0",
     "squad23": "BOT ERRORS 0",

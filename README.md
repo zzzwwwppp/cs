@@ -1,14 +1,28 @@
-# 跃港行动 · Port Shift 2.4
+# 跃港行动 · Port Shift 2.5
 
 Godot 4.6.1 + GDScript 原创局域网第一人称竞技游戏。Windows x64，兼容 OpenGL。运行时无需外网、账号或开发工具。
 
-![回合竞技](preview/v24/classic_1920x1080.png)
+![07 号工业货场实机全景](preview/v25/0-wide.jpg)
+
+**[五张地图的同机位实拍对比和原图](preview/v25/index.html)**　下载源码包并解压后，双击打开 `preview/v25/index.html`，不用启动服务器。可拖动分隔线对比 2.4 和 2.5 的全景、出生视角，或比较低画质与高画质。另有 [六种玩法实拍](GALLERY.md) 和 [性能测试](TEST_REPORT.md)。
+
+### 五张地图的变化
+
+| 地图 | 新建筑与路线 | 交互 |
+| --- | --- | --- |
+| 07 号工业货场 | 西仓二层调度室、装卸台、冷藏车与叉车 | 调度室门与后窗 |
+| 黄沙古城 | 月泉陶坊通往集市，砂岩地下廊道保留 | 陶坊南门 |
+| 极地基地 | 两侧冰芯实验室、控制台和玻璃连廊 | 两扇实验室门，连廊中央南窗 |
+| 深海码头 | 驳船上层驾驶舱、木栈桥和港务室 | 舱门及舱前上窗 |
+| 霓虹街区 | 便利店、东侧餐厅、车库和城市天桥 | 餐厅入口和便利店上窗 |
+
+瞄准交互门并按 **E** 开关。门口有人时无法关闭。附近没有门时 E 仍用于拾取。子弹可以击碎表内列出的窗格。由房主判定开关、破碎和通行，机器人接近门时自动开门。雷达下方显示所在分区。
 
 在主菜单点击 **3D 模型展厅**。使用左键拖动、滚轮缩放，切换四名角色、两套手套、15 款装备及角色动作。按 Esc 返回。也可直接用浏览器打开 [同机位实拍对比和完整图册](preview/hd/index.html)，在“检视与开镜”中播放实机序列。
 
 ## 开始游戏
 
-本机可双击 `build/PortShift-V2.4.exe`。分发 `build/PortShift-V2.4-Win64.zip` 后请先解压。源码工程通过 Godot 导入 `game/project.godot`，完成导入后按 F5。联机需要双方都用 V2.4。
+本机可双击 `build/PortShift-V2.5.exe`。分发 `build/PortShift-V2.5-Win64.zip` 后请先解压。源码工程通过 Godot 导入 `game/project.godot`，完成导入后按 F5。联机需要双方都用 V2.5。
 
 - **一个人玩**。点击「人机对战」，选地图、1～9 名机器人和难度，在「模式与规则」选择玩法，再点「确认并返回」和「开始对战」。9 名机器人对应单人 5v5。原来的「单人练习」保留训练靶。
 - **局域网一起玩**。房主选择「创建房间」，可设置名字、密码、地图和「模式与规则」。房间容量为 2～10 人，包含机器人及观战席。可以限制中途加入、观战及友军伤害。队友在「加入房间」双击自动搜索结果，有密码时先填入口令。也可以填写房主 IPv4。同机测试可用 127.0.0.1。可信专用网络需允许 UDP 27816 对战和 27817 搜索。
@@ -44,7 +58,7 @@ Godot 4.6.1 + GDScript 原创局域网第一人称竞技游戏。Windows x64，�
 
 设置包含 60～110° FOV、分倍率灵敏度、镜头晃动、准星、画质、帧率上限、窗口或无边框全屏和键位互换。配置和收藏写入 `user://settings.cfg`，个人资料写入 `user://career24.cfg`，兼容保留原有 `user://record.cfg`。房间密码不落盘。
 
-协议为 PS24.1，请让所有玩家一起更新。房主退出后房间关闭，断线重进为新席位。口令只用于准入，语音、文字和对局数据没有端到端加密。请在可信局域网内使用。
+协议为 PS25.1，请让所有玩家一起更新。房主退出后房间关闭，断线重进为新席位。口令只用于准入，语音、文字和对局数据没有端到端加密。请在可信局域网内使用。
 
 ## 工程结构
 
@@ -74,7 +88,7 @@ Godot 4.6.1 + GDScript 原创局域网第一人称竞技游戏。Windows x64，�
 - [美术来源](ART_LICENSES.md) · [进度与验收](PROGRESS.md) · [实际测试数据](TEST_REPORT.md)
 - `art/hd/` 包含角色、双臂、装备、投射源以及带 16 个 Action 的 Blender 动画工程。源工程和 GLB 均引用 `game/assets/hd/textures/`，请保留项目相对目录。高清装备与轻量版共享贴图。
 - `game/assets/hd/humanoid.res` 是共享 AnimationLibrary。hd_actor.gd 组装 AnimationTree 并根据移动距离、方向、姿态混合，动作可以在展厅播放。未增加网络字段，具体着装由阵营和玩家 ID 选择。
-- `tools/hd/rebuild.ps1` 单独重建本次高清资源。需使用本机 Blender 自带的 Python 与 NumPy，参数可指定 Godot、Blender 和 Python 路径。加 `-Capture` 刷新图标、展厅与实机画面。旧地图重建脚本与该流程独立。重新生成会覆盖脚本产物，先保存手工编辑。
+- `tools/hd/rebuild.ps1` 仅重建角色和装备资源。需使用本机 Blender 自带的 Python 与 NumPy，参数可指定 Godot、Blender 和 Python 路径。加 `-Capture` 刷新图标、展厅与实机画面。旧地图重建脚本与该流程独立。重新生成会覆盖脚本产物，先保存手工编辑。
 - `game/tests/hd_probe.gd` 检查材质、UV、骨骼与动作。hd_ui.gd 检查展厅交互，hd_stage.gd 在有图形环境下测试同屏渲染。`tests/hd_files.py` 以源码根目录为基准检查交付文件，可传入 2.1 源码压缩包进行比对。
 
 ## 平衡及内容调整
@@ -83,13 +97,21 @@ Godot 4.6.1 + GDScript 原创局域网第一人称竞技游戏。Windows x64，�
 
 房主负责命中、伤害、生命、护甲、货币、购买、掉落、投掷和胜负。玩家本机模拟移动并向房主报告，房主检查范围及生命轮次。动态姿态采用约 20 Hz 状态快照与远端插值，库存、地图和场景事件通过可靠消息同步。适用于可信局域网。未提供公网匹配、反作弊或房主迁移。机器人使用单独的导航资源。移动依赖 NavigationAgent3D 和场景碰撞。目标观察受视野、距离、障碍物和烟雾限制。
 
+## 地图制作
+
+- `art/maps25/` 保存新 Blender 工程。保留与 `game/terrain/` 的相对目录结构，Blender 会从该目录读取摄影贴图。保留的旧版 .blend 供回看。修改新版地图请使用 `tools/maps25/`，直接执行旧的 model.py 或 districts.py 会重新导出旧版资源。
+- `forge.py` 负责独立材质槽、按米投射的平铺 UV、顶点着色与导出。`districts25.py` 定义分区，`logistics.py`、`landmarks.py` 生成可复用建筑和道具。`lighting.py` 把静态遮蔽、局部照明及污迹水渍遮罩烘焙成独立地表图。
+- 每个 GLB 按材质槽关联引擎贴图，避免把一套大图重复嵌入多个 GLB。脱离工程单独预览 GLB 不能呈现所有细节。Blender 工程内保留 PBR 节点。美术见 `game/assets/*.glb`，静态碰撞见同目录的 arena、dunes、polar、pier、neon JSON，灯光、门窗和标识见 *_world.json。运行时系统在 `game/scripts/maps25/`，小地图与导航在 `game/navigation/`，点位在 `game/rules/zone*.tres`。
+- 默认可离线构建。只有需要重新获取摄影原图时，才依次用 Python 运行 `tools/maps25/fetch.py`，用 Blender 后台运行 `tools/maps25/materials.py`。导入后用 Python 运行 `tools/maps25/imports.py` 并再次导入，生成压缩纹理。来源在 [素材许可](ART_LICENSES.md) 和 [下载清单](art/maps25/sources.json)。
+- 只重做一张地图时可用 `& 'D:\blende\blender.exe' -b --factory-startup --python-exit-code 1 --python tools/maps25/forge.py -- dunes`。其余地图键为 harbor、polar、pier、neon。改动布局后重新烘焙导航并检查据点。用 `sites24.gd -- tune` 搜索并写入新点位，省略 tune 只检查。
+
 ## 重建和测试
 
 PowerShell 从项目根目录运行。默认路径对应本机，换机可传 -Godot 和 -Blender。打包脚本使用项目本地 `.work/windows_release_x86_64.exe`，也可从已安装的 Godot 4.6.1 官方导出模板复制。源码包不含引擎、模板或导入缓存。
 
 ```powershell
 .\tools\build.ps1
-# 可选。重建会覆盖手工修改过的模型及碰撞数据，先另存修改。
+# 可选。-RebuildModels 会重新导出五张地图、碰撞、导航和雷达图，请先另存手工修改。
 .\tools\build.ps1 -RebuildModels
 ```
 
@@ -99,6 +121,9 @@ PowerShell 从项目根目录运行。默认路径对应本机，换机可传 -G
 $godot = 'D:\godot\Godot_v4.6.1-stable_win64_console.exe'
 $python = 'D:\blende\5.3\python\bin\python.exe'
 & $godot --headless --path game --import
+& $godot --headless --path game --script res://tests/sites24.gd
+& $godot --path game --windowed --resolution 1920x1080 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://tests/maps25.gd -- all cards
+& $godot --path game --windowed --resolution 1920x1080 --audio-driver Dummy --disable-vsync --script res://tests/bench25.gd -- all
 & $python tests/check24.py $godot --complete
 & $python tests/network24.py $godot
 & $python tests/lan.py $godot
@@ -109,11 +134,11 @@ $python = 'D:\blende\5.3\python\bin\python.exe'
 & $godot --headless --path game --script res://tests/soak24.gd
 & $godot --path game --windowed --resolution 1920x1080 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://tests/capture24.gd -- menu
 & $godot --path game --windowed --resolution 1920x1080 --audio-driver Dummy --disable-vsync --script res://tests/capture24.gd -- bench
-.\tests\release24.ps1
+.\tests\release25.ps1
 & $python tools/package.py
-& $python tests/package24.py --source
+& $python tests/package25.py --source
 ```
 
-`check24.py` 使用单独的测试存档，验证脚本退出码和完成标记。其余直接启动的脚本可能写入本机测试战绩，可先在独立 PowerShell 会话把 `$env:APPDATA` 和 `$env:LOCALAPPDATA` 设置为项目内的 .work 下的临时目录。读图需要已导入的工程。稳定性脚本用真实时间运行 1810 秒。成品自检由 `-- --offline-check` 显式触发，在不改比分的情况下跑完一场 9 BOT 对局、核对重开并退出，不写入个人战绩。
+`check24.py` 使用单独的测试存档，验证脚本退出码和完成标记。其余直接启动的脚本可能写入本机测试战绩，可先在独立 PowerShell 会话把 `$env:APPDATA` 和 `$env:LOCALAPPDATA` 设置为项目内的 .work 下的临时目录。读图需要已导入的工程。稳定性脚本用真实时间运行 1810 秒。成品自检由 `-- --offline-check` 显式触发，在不改比分的情况下跑完一场 9 BOT 对局、核对重开、五图材质与 HDR 资源后退出，不写入个人战绩。
 
-独立的 `game/tests/navigation23.gd` 可从碰撞数据重新烘焙 `game/navigation`。应在导入后运行，再重新导入。正常构建无需重建美术或烘焙导航。
+独立的 `game/tests/navigation25.gd` 可从碰撞数据重新烘焙 `game/navigation`。应在导入后运行，再重新导入。正常构建无需重建美术或烘焙导航。

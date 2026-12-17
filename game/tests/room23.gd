@@ -58,7 +58,8 @@ func _physics_process(dt):
 			2:
 				if g.squad.brains.size()==9:
 					if g.comms.history.any(func(row):return "对方不可见" in row[0]):done(false);return false
-					go(3,"team privacy + bot refill")
+					if not g.arena.climate.operate(g,g.me,2,true):done(false);return false
+					go(3,"team privacy + bot refill + glass")
 			3:
 				if g.squad.brains.size()==8 and elapsed>400:go(4,"midgame join")
 			4:
@@ -120,7 +121,7 @@ func _physics_process(dt):
 					g.join_room(ip)
 					go(8,"reconnect")
 			8:
-				if g.active and g.map_id==2 and g.players.size()==10 and g.stage==1:go(9,"late state")
+				if g.active and g.map_id==2 and g.players.size()==10 and g.stage==1 and g.arena.climate.mask()&4:go(9,"late state + broken pane")
 			9:
 				if not g.active and "移出" in g.ui.message:done()
 	return false

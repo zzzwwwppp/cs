@@ -431,7 +431,7 @@ func lobby() -> void:
 	poly([Vector2(610,0),Vector2(612,0),Vector2(495,720),Vector2(493,720)],Color(MILK,0.59))
 	for i in 11:
 		stripe(80+i*14,659,8,11,LINE)
-	label(368,670,"v 2.4",16,MUTED,display)
+	label(368,670,"v 2.5",16,MUTED,display)
 	if page=="home" or page=="host":
 		map_card(game.map_id,956,530,"map")
 	if page=="home":

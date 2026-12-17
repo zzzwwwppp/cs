@@ -1,6 +1,6 @@
 extends Node
 const PORT=27817
-const PROTOCOL="PS24.1"
+const PROTOCOL="PS25.1"
 var game
 var title="跃港行动"
 var password=""
@@ -56,7 +56,7 @@ func auth(id:int,data:PackedByteArray):
 	if game.server:
 		if not challenges.has(id):return
 		var reply="OK"
-		if s.get_slice("|",0)!=PROTOCOL:reply="网络版本不一致，请使用 V2.4"
+		if s.get_slice("|",0)!=PROTOCOL:reply="网络版本不一致，请使用 V2.5"
 		elif enabled and (game.victor>=0 and phase!="room" or (phase!="room" and not game.contest.cfg.join) or game.squad.human_count()>=game.contest.cfg.cap):reply="房间已满或当前阶段禁止加入"
 		elif s.get_slice("|",1)!=(challenges[id]+password).sha256_text():reply="房间密码错误"
 		challenges.erase(id)

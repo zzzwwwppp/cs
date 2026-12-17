@@ -9,10 +9,12 @@ Push-Location $root
 try {
     New-Item -Type Directory -Force -Path build,.work | Out-Null
     if ($RebuildModels) {
-        foreach ($script in 'tools\model.py','tools\kit.py','tools\districts.py') {
-            & $Blender -b --factory-startup --python-exit-code 1 --python $script
-            if ($LASTEXITCODE -ne 0) { throw "Blender model generation failed: $script" }
+        foreach ($district in 'harbor','dunes','polar','pier','neon') {
+            & $Blender -b --factory-startup --python-exit-code 1 --python tools/maps25/forge.py -- $district
+            if ($LASTEXITCODE -ne 0) { throw "District generation failed: $district" }
         }
+        & $Blender -b --factory-startup --python-exit-code 1 --python tools/maps25/verify.py
+        if ($LASTEXITCODE -ne 0) { throw "Blender verification failed" }
     }
     $template = Join-Path $root '.work\windows_release_x86_64.exe'
     if (-not (Test-Path -LiteralPath $template)) {
@@ -22,13 +24,23 @@ try {
     }
     & $Godot --headless --path game --import
     if ($LASTEXITCODE -ne 0) { throw 'Import failed' }
-    & $Godot --headless --path game --export-release 'Windows Desktop' '../build/PortShift-V2.4.exe'
+    if ($RebuildModels) {
+        foreach ($task in 'navigation25','sites24') {
+            if ($task -eq 'sites24') {
+                & $Godot --headless --path game --import
+                if ($LASTEXITCODE -ne 0) { throw "Minimap import failed" }
+            }
+            & $Godot --headless --path game --script "res://tests/$task.gd"
+            if ($LASTEXITCODE -ne 0) { throw "Navigation validation failed: $task" }
+        }
+    }
+    & $Godot --headless --path game --export-release 'Windows Desktop' '../build/PortShift-V2.5.exe'
     if ($LASTEXITCODE -ne 0) { throw 'Export failed' }
     & $Godot --headless --path game --script (Join-Path $PSScriptRoot 'notices.gd')
     if ($LASTEXITCODE -ne 0) { throw 'Notice generation failed' }
     Copy-Item -LiteralPath 'PLAY.txt' -Destination 'build\PLAY.txt'
     Copy-Item -LiteralPath 'ART_LICENSES.md' -Destination 'build\ART_LICENSES.md'
-    Compress-Archive -LiteralPath 'build\PortShift-V2.4.exe','build\PLAY.txt','build\NOTICE.txt','build\ART_LICENSES.md' -DestinationPath 'build\PortShift-V2.4-Win64.zip' -Force
+    Compress-Archive -LiteralPath 'build\PortShift-V2.5.exe','build\PLAY.txt','build\NOTICE.txt','build\ART_LICENSES.md' -DestinationPath 'build\PortShift-V2.5-Win64.zip' -Force
     Get-ChildItem -LiteralPath build
 } finally {
     Pop-Location

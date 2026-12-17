@@ -16,6 +16,8 @@ func spawn(p):
 		ctx.respawn(p,0.)
 func new_round(reset=false):
 	game.field.reset()
+	game.arena.climate.restore(0)
+	s.portal=0
 	game.effects.reset()
 	ctx.bank.receipts.clear()
 	if reset:ctx.bank.losses=[0,0]

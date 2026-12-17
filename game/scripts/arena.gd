@@ -1,6 +1,10 @@
 extends Node3D
 
-const HARBOR = preload("res://assets/harbor.glb")
+const District = preload("res://scripts/maps25/district.gd")
+var climate
+var world=WorldEnvironment.new()
+var shared_sky=Sky.new()
+var panorama=PanoramaSkyMaterial.new()
 const Actor=preload("res://scripts/hd_actor.gd")
 static func character(team: int,variant:=0) -> Node3D:
 	var idx=variant%2+(0 if team else 2)
@@ -37,25 +41,14 @@ var level := -1
 var district: Node3D
 var light := DirectionalLight3D.new()
 var env := Environment.new()
-var sky_mat := ProceduralSkyMaterial.new()
 var quality := 2
-var district_finish := ShaderMaterial.new()
-var surface_maps := {}
+
 
 func _ready() -> void:
 	add_child(light)
 	light.directional_shadow_max_distance = 67
 	light.shadow_bias = .055
-	env.background_mode = Environment.BG_SKY
-	env.sky = Sky.new()
-	env.sky.sky_material = sky_mat
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.fog_enabled = true
-	env.fog_sky_affect = .12
-	var world := WorldEnvironment.new()
-	world.environment = env
 	add_child(world)
-	district_finish.shader=preload("res://scripts/district.gdshader")
 	load_level(0)
 	add_child(preview)
 	add_child(lens)
@@ -156,56 +149,20 @@ func load_level(id: int) -> void:
 		shape.rotation.x = b[6]
 		terrain.add_child(shape)
 
-	if not surface_maps.has(id):
-		surface_maps[id]=contact_map(layout,id)
-	district_finish.set_shader_parameter("ground",surface_maps[id])
-	district_finish.set_shader_parameter("zone",id)
-	for child in district.get_children():
-		if child is MeshInstance3D and child.name!="Glass":
-			child.material_override=district_finish
 	var preset: Array=SKY[id]
 	light.rotation_degrees=Vector3(preset[6],preset[7],0)
 	light.light_color=Color(preset[2])
 	light.light_energy=preset[4]
-	sky_mat.sky_top_color=Color(preset[0])
-	sky_mat.sky_horizon_color=Color(preset[1])
-	sky_mat.ground_horizon_color=Color(preset[1])
-	sky_mat.sky_curve=.24
-	env.ambient_light_color=Color(preset[3])
-	env.ambient_light_energy=preset[5]
-	env.fog_light_color=Color(preset[1])
-	env.fog_density=.007 if id==4 else .003
-	if id==2:
-		var mat := StandardMaterial3D.new()
-		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color=Color(.13,.69,.89,.29)
-		district.get_node("Glass").material_override=mat
-		for d in [-1,1]:
-			glow(Vector3(13*d,3.6,10*d),Color("28dfff"))
-	if id==4:
-		for d in [-1,1]:
-			shop_sign("星 潮 便 利 店",Vector3(-15,4.37,6.23*d),d,Color.WHITE,0.012)
-			shop_sign("夜 航",Vector3(19,6,6*d+4.03*d),d,Color("ff5da9"),.041)
-			shop_sign("跃 港  •  赛 场",Vector3(-17,7.1,17.48*d),d,Color("40ffff"),.018)
-			for facing in [-1,1]:
-				shop_sign("光\n速\n站",Vector3(-11.82,7.32,10.98*d+.31*facing),facing,Color("ff85ad"),.018)
-				shop_sign("极\n昼",Vector3(14.93,5.9,5.41*d+.32*facing),facing,Color("77f7ff"),.019)
-			glow(Vector3(-13,3.2,5*d),Color("38ffff"))
-			glow(Vector3(4,3,5*d),Color("ff328a"))
-			glow(Vector3(12,-1.1,6*d),Color("b26bff"))
-			glow(Vector3(16,5,10*d),Color("ff4399"))
+	climate=District.new()
+	district.add_child(climate)
+	climate.prepare(self,layout)
+	if DisplayServer.get_name()!="headless":
+		env=climate.environment()
+		world.environment=env
 	configure(quality)
 
-func glow(at: Vector3,tint: Color) -> void:
-	var lamp := OmniLight3D.new()
-	lamp.light_color=tint
-	lamp.omni_range=11
-	lamp.light_energy=3.2
-	lamp.position=at
-	district.add_child(lamp)
-
 var sign_font:SystemFont
-func shop_sign(title: String,pos: Vector3,side: int,color: Color,scale_: float) -> void:
+func shop_sign(title: String,pos: Vector3,side: int,color: Color,scale_: float) -> Label3D:
 	var signboard := Label3D.new()
 	if not sign_font:
 		sign_font=SystemFont.new()
@@ -214,49 +171,19 @@ func shop_sign(title: String,pos: Vector3,side: int,color: Color,scale_: float) 
 	signboard.font=sign_font
 	signboard.text=title
 	signboard.modulate=color
-	signboard.font_size=68
-	signboard.pixel_size=scale_
+	signboard.font_size=110
+	signboard.pixel_size=scale_*.6182
 	signboard.outline_size=7
 	signboard.position=pos
 	signboard.rotation.y=0.0 if side>0 else PI
 	district.add_child(signboard)
+	return signboard
 
 func configure(q: int) -> void:
 	quality=clampi(q,0,3)
-	district_finish.set_shader_parameter("fine",quality>0)
+	if is_instance_valid(climate):climate.quality(quality)
 	light.shadow_enabled=quality>0
 	light.directional_shadow_max_distance=[25,35,64,86][quality]
 	get_viewport().msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
 	for child in district.get_children():
 		if child is OmniLight3D: child.visible=quality>0
-
-# Soft contact shading derived once per level from the existing solid footprints.
-# G also stores repeatable grain for material variation. No per-frame CPU updates.
-func contact_map(layout: Array, id: int) -> Texture2D:
-	const SCALE := 5
-	const W := 48*SCALE
-	const H := 60*SCALE
-	var pixels := PackedByteArray()
-	pixels.resize(W*H*2)
-	pixels.fill(255)
-	var rng := RandomNumberGenerator.new()
-	rng.seed=908+id
-	for i in W*H:
-		pixels[i*2+1]=rng.randi()&255
-	for b in layout:
-		if b[1]-b[4]*.5>.35 or b[1]+b[4]*.5<.24 or b[6]!=0: continue
-		var center:=Vector2(b[0]+24,b[2]+30)*SCALE
-		var half:=Vector2(b[3],b[5])*(.5*SCALE)
-		var fade:=clampf(b[4]*.54,.35,1.3)*SCALE
-		var edge:=Vector2.ONE*ceilf(fade)
-		var a:=(center-half-edge).floor().max(Vector2.ZERO)
-		var z:=(center+half+edge).ceil().min(Vector2(W,H))
-		for y in range(int(a.y),int(z.y)):
-			for x in range(int(a.x),int(z.x)):
-				var delta:=((Vector2(x+.5,y+.5)-center).abs()-half).max(Vector2.ZERO)
-				var t:=maxf(0.,1.-delta.length()/fade)
-				var idx:=(y*W+x)*2
-				pixels[idx]=mini(pixels[idx],roundi(255.-105.*t*t))
-	var img:=Image.create_from_data(W,H,false,Image.FORMAT_RG8,pixels)
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)

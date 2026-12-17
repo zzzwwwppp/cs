@@ -6,6 +6,14 @@ func test(ok,desc):
 	if not ok:print("FAIL ",desc);errors+=1
 func frames(n):
 	for i in n:await physics_frame
+func loaded():
+	# Fixed-fps headless runs can execute 200 simulated frames before disk I/O returns.
+	# Wait for the room's actual resource acknowledgment and countdown.
+	for i in 1200:
+		await physics_frame
+		if g.room.phase=="play" and g.contest.fighting():return
+		if g.room.pending:OS.delay_msec(1)
+	test(false,"room timeout "+g.room.phase+" "+str(g.room.pending))
 func run():
 	g=load("res://main.tscn").instantiate()
 	root.add_child(g)
@@ -18,7 +26,7 @@ func run():
 		if not g.active:quit(1);return
 		g.squad.resize(9)
 		g.room.begin(k%5)
-		await frames(290)
+		await loaded()
 		test(g.players.size()==10 and c.fighting() and c.cfg.kind==k and g.stage==1,"start "+str(k))
 		var now=c.elapsed
 		g.room.pause_match()
@@ -41,23 +49,23 @@ func run():
 	g.squad.resize(4)
 	g.room.event("watch",0)
 	g.room.begin()
-	await frames(255)
+	await loaded()
 	test(c.watch.enabled() and not c.participant(g.me),"watch")
 	g.room.wait_room()
 	g.room.event("side",0)
 	g.room.rename_me("试航")
 	test(g.me.nick=="试航" and c.observers.is_empty(),"rename / join")
 	g.room.begin(2)
-	await frames(230)
+	await loaded()
 	for i in 6:
 		g.room.event("mode",i)
-		await frames(285)
+		await loaded()
 		test(c.cfg.kind==i and g.room.phase=="play" and c.fighting() and c.watch.camera==null,"vote "+str(i))
 	g.room.event("map",4)
-	await frames(235)
+	await loaded()
 	test(g.map_id==4,"vote map")
 	g.room.event("restart")
-	await frames(235)
+	await loaded()
 	test(g.stage>=10,"restart vote")
 	print("SWITCH end stage ",g.stage)
 	var base=get_node_count()

@@ -419,7 +419,10 @@ func _unhandled_input(event: InputEvent) -> void:
 					me.inspect = 1.6
 			KEY_Q: action(me.previous)
 			KEY_G: action(31)
-			KEY_E: action(32,field.nearest(me))
+			KEY_E:
+				var gate=arena.climate.nearby(me)
+				if gate>=0:action(41,gate)
+				else:action(32,field.nearest(me))
 			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5:
 				var index: int = me.pack[key-KEY_1]
 				if index>=0: action(index)
@@ -465,6 +468,9 @@ func stock(pack: Array, ammo: Array, balance: int, chosen: int, message: String,
 func _equip(p: Pilot, command: int, object_id: int=-1) -> void:
 	if p.hp<=0 or victor>=0 or contest.paused:return
 	if not contest.fighting() and (contest.state.phase!="buy" or command in [30,31,32]):return
+	if command==41:
+		arena.climate.operate(self,p,object_id)
+		return
 	if contest.cfg.kind==5 and command!=30:return
 	if command==40:
 		contest.bank.refund(p)
@@ -551,6 +557,7 @@ func _physics_process(dt: float) -> void:
 	if server:
 		buy_left=maxf(buy_left-dt,0)
 		field.tick(dt)
+		arena.climate.host_step(dt,self)
 		for id in players:
 			_tick_status(players[id],dt)
 		squad.tick(dt)
@@ -651,7 +658,9 @@ func _fire(p: Pilot) -> void:
 	var confirmed := false
 	if hit:
 		end = hit.position
-		confirmed = damage(p,hit.collider,p.spec.power)
+		if hit.collider.has_meta("portal"):
+			arena.climate.operate(self,p,hit.collider.get_meta("portal"),true)
+		else:confirmed = damage(p,hit.collider,p.spec.power)
 	flash(p.uid,i,end,confirmed,hit.get("normal",Vector3.ZERO))
 	if not solo: flash.rpc(p.uid,i,end,confirmed,hit.get("normal",Vector3.ZERO))
 

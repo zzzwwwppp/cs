@@ -1,3 +1,15 @@
+# 跃港行动 2.5 地图实拍
+
+[打开离线对照页](preview/v25/index.html)　每图 17 张 1920 × 1080 实机画面及拼图，含两张 V2.4 同机位基线。源码内直接双击 HTML 即可滑动比较。
+
+| 地图 | 原图选览 |
+| --- | --- |
+| 07 号工业货场 | [俯视](preview/v25/0-top.jpg) · [南侧](preview/v25/0-wide.jpg) · [北侧](preview/v25/0-vista.jpg) · [出生](preview/v25/0-fps0.jpg) · [室内](preview/v25/0-inside0.jpg) · [材质](preview/v25/0-detail0.jpg) · [低 / 高](preview/v25/0-quality.jpg) |
+| 黄沙古城 | [俯视](preview/v25/1-top.jpg) · [南侧](preview/v25/1-wide.jpg) · [北侧](preview/v25/1-vista.jpg) · [出生](preview/v25/1-fps0.jpg) · [室内](preview/v25/1-inside0.jpg) · [材质](preview/v25/1-detail0.jpg) · [低 / 高](preview/v25/1-quality.jpg) |
+| 极地基地 | [俯视](preview/v25/2-top.jpg) · [南侧](preview/v25/2-wide.jpg) · [北侧](preview/v25/2-vista.jpg) · [出生](preview/v25/2-fps0.jpg) · [室内](preview/v25/2-inside0.jpg) · [材质](preview/v25/2-detail0.jpg) · [低 / 高](preview/v25/2-quality.jpg) |
+| 深海码头 | [俯视](preview/v25/3-top.jpg) · [南侧](preview/v25/3-wide.jpg) · [北侧](preview/v25/3-vista.jpg) · [出生](preview/v25/3-fps0.jpg) · [室内](preview/v25/3-inside0.jpg) · [材质](preview/v25/3-detail0.jpg) · [低 / 高](preview/v25/3-quality.jpg) |
+| 霓虹街区 | [俯视](preview/v25/4-top.jpg) · [南侧](preview/v25/4-wide.jpg) · [北侧](preview/v25/4-vista.jpg) · [出生](preview/v25/4-fps0.jpg) · [室内](preview/v25/4-inside0.jpg) · [材质](preview/v25/4-detail0.jpg) · [低 / 高](preview/v25/4-quality.jpg) |
+
 # 跃港行动 2.4 实机图册
 
 Godot 4.6.1，1920 × 1080。点击下表链接查看原图。

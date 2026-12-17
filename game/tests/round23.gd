@@ -22,9 +22,15 @@ func run():
 	for i in 760:await physics_frame
 	check(g.ui.page=="room","auto return")
 	r.begin(3)
-	for i in 320:await physics_frame
+	for i in 1200:
+		await physics_frame
+		if r.phase=="play" and g.stage==2:break
+		if r.pending:OS.delay_msec(1)
 	check(g.ui.page=="play" and g.map_id==3 and g.stage==2,"restart on pier")
 	g.leave()
-	for i in 6:await process_frame
+	g.queue_free()
+	for i in 24:
+		OS.delay_msec(10)
+		await process_frame
 	print("ROUND ERRORS ",bad)
 	quit(bad)

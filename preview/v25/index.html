@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>跃港行动 · 五区实拍档案</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1219;color:#eff5f9;margin:auto;font:15px "Microsoft YaHei UI",sans-serif;max-width:1460px;padding:0 4vw 48px}
+header,nav,footer,section,.mode{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid #34404a;letter-spacing:2px;font-weight:bold}
+b{background:repeating-linear-gradient(90deg,#ffb646 0 8px,transparent 8px 12px);width:33px;height:23px;transform:skew(-24deg);margin:0 6px}
+small,.stat,footer{font:13px Consolas,monospace;color:#90a9bc;letter-spacing:1px}
+small{margin-left:auto}nav{padding:20px 0 12px;gap:7px}button,a{font:inherit;color:#c1d0db;text-decoration:none;cursor:pointer;background:none;border:1px solid #34414d;padding:9px 17px;border-radius:5px}
+button[aria-pressed=true]{color:#11181d;background:#ffb646;border-color:#ffb646;font-weight:bold}
+button:hover,a:hover{border-color:#f2d087}
+section{justify-content:space-between;margin:8px 0 16px}h1{font-size:clamp(24px,2vw,36px);margin:0 0 5px}p{color:#9db0bf;margin:0;line-height:1.7;font-size:14px}
+figure{position:relative;isolation:isolate;margin:0;aspect-ratio:16/9;overflow:hidden;background:#253342;border-radius:7px;--split:43%}
+figure img{display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:2px solid #ffb646}
+#bar{position:absolute;left:var(--split);height:100%;width:2px;background:white;box-shadow:0 0 6px #132032}
+#bar:before{content:"◂  ▸";display:grid;place-items:center;position:absolute;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;background:white;border-radius:50%;color:#0c1219;font-size:20px}
+figure span{position:absolute;top:14px;right:14px;background:#0b111ae8;color:#ffbf54;border-radius:4px;padding:6px 12px;font:600 14px system-ui}
+#lhs{left:14px;right:auto;color:#fff}figure.single :is(#lhs,#old,#bar,input){display:none}
+footer{padding:14px 0;justify-content:space-between}footer a{padding:4px 12px}
+#shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:12px}
+#shots button{overflow:hidden;text-align:left;padding:0 0 7px;font-size:13px}
+#shots img{width:100%;aspect-ratio:16/9;display:block;margin-bottom:6px}#shots span{padding-left:10px}
+@media(max-width:640px){button{padding:7px 10px;font-size:13px}small{font-size:10px}figure span{font-size:11px;padding:4px 6px;top:8px}header{letter-spacing:1px}.stat{display:none}}
+</style>
+<header><b></b>跃港行动　 PORT SHIFT <small>V2.5　/　MAP ARCHIVE</small></header>
+<nav id="maps" aria-label="选择地图"></nav>
+<section><div><h1 id="title"></h1><p id="intro"></p></div><div class="mode" id="modes"></div></section>
+<figure id="frame">
+<img id="now" alt="当前实机画面"><img id="old" alt="对照实机画面">
+<span id="lhs"></span><span id="rhs"></span><div id="bar"></div>
+<input id="slider" type="range" value="43" aria-label="左右拖动对比画面">
+</figure>
+<footer><span id="hint"></span><span class="stat">GODOT 4.6.1　·　1920 × 1080</span><a id="full" target="_blank" rel="noopener">打开原图 ↗</a></footer>
+<div id="shots"></div>
+<script>
+const $=id=>document.getElementById(id);
+const maps=['07 号工业货场','黄沙古城','极地基地','深海码头','霓虹街区'];
+const intro=['调度室、双层仓库和龙门吊之间，地面车辙连接装卸区。','沿陶坊穿过石拱和市集，地下甬道通往另一侧。','玻璃连廊横跨雪地，实验室以暖光标识出入口。','穿过驳船驾驶舱，从木栈桥望向海上货轮。','从地下车库登上过街天桥，便利店和餐厅隔街相望。'];
+const photos={wide:'南侧全景',vista:'北侧全景',top:'场地俯视',fps0:'出生视角',fps1:'第一人称 02',fps2:'第一人称 03',fps3:'第一人称 04',fps4:'第一人称 05',inside0:'室内 01',inside1:'室内 02',detail0:'材质 01',detail1:'材质 02',detail2:'材质 03',low:'低画质',quality:'左低右高'};
+const pairs={a:['全景对照','before','wide'],b:['玩家视角','old','fps0'],c:['画质对照','low','wide']};
+let idx=0,view='a';
+function button(parent,key,label,fn){
+ let el=document.createElement('button');el.type='button';el.dataset.key=key;el.textContent=label;el.onclick=fn;$(parent).append(el);return el;
+}
+maps.forEach((t,i)=>button('maps',i,t,()=>{idx=i;showMap()}));
+for(let [k,v] of Object.entries(pairs))button('modes',k,v[0],()=>select(k));
+function showMap(){
+ $('title').textContent=maps[idx];$('intro').textContent=intro[idx];
+ $('shots').replaceChildren();
+ for(let [key,caption] of Object.entries(photos)){
+   let el=button('shots',key,'',()=>select(key)),img=new Image(),txt=document.createElement('span');
+   img.src=idx+'-'+key+'.jpg';img.alt='';img.loading='lazy';txt.textContent=caption;el.append(img,txt);
+ }
+ select(view);
+}
+function select(key){
+ view=key;
+ let pair=pairs[key],file=k=>idx+'-'+k+'.jpg',right=file(pair?pair[2]:key);
+ $('now').src=right;$('full').href=right;$('frame').classList.toggle('single',!pair);
+ if(pair)$('old').src=file(pair[1]);
+ $('lhs').textContent=key==='c'?'低画质':'V2.4';
+ $('rhs').textContent=pair?(key==='c'?'高画质':'V2.5'):photos[key];
+ $('hint').textContent=pair?'拖动分隔线或使用方向键对照同机位画面':'点击下方缩略图切换视角';
+ for(let p of ['maps','modes','shots'])for(let b of $(p).children)b.setAttribute('aria-pressed',String(b.dataset.key===String(p==='maps'?idx:key)));
+}
+$('slider').oninput=()=> $('frame').style.setProperty('--split',$('slider').value+'%');
+showMap();
+</script>
+</html>

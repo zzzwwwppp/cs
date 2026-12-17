@@ -1,0 +1,352 @@
+Port Shift V2.5 / 2026-12-17
+Selected test lines. Host IP omitted. Known sandbox certificate diagnostics are described in TEST_REPORT.md.
+
+[finalbench25]
+OpenGL API 3.3.0 NVIDIA 572.16 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060 6GB
+LOAD 0 ms=1018.4
+LONG frames_over_10ms=1 consecutive=1 max=10.468
+BENCH 0 2 FPS 320.6 low 148.2 ms 3.120 p95 3.973 p99 5.395 calls 310.4 mem 128.2 vram 246.2 bots 9
+LONG frames_over_10ms=1 consecutive=1 max=24.417
+BENCH 0 0 FPS 403.3 low 145.1 ms 2.479 p95 3.787 p99 5.364 calls 194.9 mem 129.8 vram 216.2 bots 9
+LOAD 1 ms=141.1
+LONG frames_over_10ms=2 consecutive=1 max=11.967
+BENCH 1 2 FPS 372.2 low 142.2 ms 2.687 p95 4.300 p99 6.010 calls 206.5 mem 129.0 vram 253.0 bots 9
+LONG frames_over_10ms=1 consecutive=1 max=13.619
+BENCH 1 0 FPS 450.2 low 166.8 ms 2.221 p95 3.656 p99 4.775 calls 133.8 mem 129.0 vram 221.3 bots 9
+LOAD 2 ms=120.6
+LONG frames_over_10ms=1 consecutive=1 max=10.118
+BENCH 2 2 FPS 367.5 low 189.1 ms 2.721 p95 3.703 p99 4.497 calls 268.4 mem 129.7 vram 230.7 bots 9
+LONG frames_over_10ms=0 consecutive=0 max=8.75
+BENCH 2 0 FPS 426.8 low 191.6 ms 2.343 p95 3.430 p99 4.412 calls 168.1 mem 129.7 vram 199.1 bots 9
+LOAD 3 ms=170.2
+LONG frames_over_10ms=0 consecutive=0 max=9.004
+BENCH 3 2 FPS 348.9 low 161.7 ms 2.866 p95 3.856 p99 4.863 calls 285.5 mem 129.6 vram 252.4 bots 9
+LONG frames_over_10ms=0 consecutive=0 max=5.927
+BENCH 3 0 FPS 439.9 low 215.8 ms 2.273 p95 3.334 p99 4.206 calls 183.2 mem 129.6 vram 220.7 bots 9
+LOAD 4 ms=136.4
+LONG frames_over_10ms=0 consecutive=0 max=9.681
+BENCH 4 2 FPS 270.4 low 159.4 ms 3.699 p95 4.729 p99 5.619 calls 330.9 mem 134.6 vram 247.6 bots 9
+LONG frames_over_10ms=0 consecutive=0 max=6.497
+BENCH 4 0 FPS 310.1 low 188.8 ms 3.225 p95 4.167 p99 4.866 calls 210.2 mem 134.6 vram 216.0 bots 9
+
+[interior25]
+OpenGL API 3.3.0 NVIDIA 572.16 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060 6GB
+LOAD 1 ms=192.4
+LONG frames_over_10ms=0 consecutive=0 max=9.501
+BENCH 1 2 FPS 374.7 low 218.9 ms 2.669 p95 3.408 p99 3.853 calls 194.9 mem 127.1 vram 250.3 bots 9
+
+[check25c]
+PASS classic24 warnings 0
+PASS personal24 warnings 0
+PASS zones24 warnings 0
+PASS flags24 warnings 0
+PASS rotation24 warnings 0
+PASS stats24 warnings 0
+PASS sites24 warnings 0
+PASS doors25 warnings 0
+PASS matrix24 warnings 0
+PASS round23 warnings 0
+PASS squad23 warnings 0
+PASS controls warnings 0
+PASS input23 warnings 0
+PASS poses23 warnings 0
+PASS audio23 warnings 0
+PASS solo warnings 0
+PASS items warnings 0
+PASS optics warnings 0
+PASS levels warnings 0
+PASS hd_ui warnings 0
+PASS hd_probe warnings 0
+PASS complete24 warnings 0
+22/22 completed.
+
+[complete24]
+PASS 1 team=[1, 13] leader=17 time=394 armored=true rounds=14
+PASS 2 team=[0, 0] leader=30 time=164 armored=false rounds=1
+PASS 3 team=[36, 200] leader=13 time=87 armored=false rounds=1
+PASS 4 team=[3, 2] leader=4 time=39 armored=false rounds=1
+PASS 5 team=[0, 0] leader=15 time=88 armored=false rounds=1
+PASS 0 team=[27, 30] leader=10 time=59 armored=false rounds=1
+COMPLETE ERRORS 0
+
+[sites24]
+SITE 0 A (-14.0, 0.0, -0.5) 396/401 98.75% routes [28.66, 28.75]
+SITE 0 B (0.0, 0.0, 0.0) 401/401 100.00% routes [24.0, 24.0]
+SITE 0 C (14.0, 0.0, 0.0) 398/401 99.25% routes [28.99, 28.31]
+SITE 0 红 (0.0, 0.0, 21.0) 401/401 100.00% routes [3.0, 45.0]
+SITE 0 蓝 (0.0, 0.0, -21.0) 401/401 100.00% routes [45.0, 3.0]
+PATHS 0 interiors 2 spawn slots 16, radar 5
+SITES 0 iteration 2 cumulative errors 0
+SITE 1 A (-12.5, 0.0, -5.0) 399/401 99.50% routes [31.58, 23.85]
+SITE 1 B (0.5, 0.0, 0.0) 401/401 100.00% routes [24.01, 24.01]
+SITE 1 C (13.7, 0.0, 6.5) 401/401 100.00% routes [24.0, 36.91]
+SITE 1 红 (0.0, 0.0, 21.0) 401/401 100.00% routes [3.0, 45.0]
+SITE 1 蓝 (0.0, 0.0, -21.0) 401/401 100.00% routes [45.0, 3.0]
+PATHS 1 interiors 2 spawn slots 16, radar 5
+SITES 1 iteration 4 cumulative errors 0
+SITE 2 A (-9.0, 0.0, 8.0) 401/401 100.00% routes [18.75, 33.45]
+SITE 2 B (0.0, 0.0, 0.0) 401/401 100.00% routes [24.0, 24.0]
+SITE 2 C (9.0, 0.0, -8.0) 401/401 100.00% routes [33.47, 18.79]
+SITE 2 红 (0.0, 0.0, 21.0) 401/401 100.00% routes [3.0, 45.0]
+SITE 2 蓝 (0.0, 0.0, -21.0) 401/401 100.00% routes [45.0, 3.0]
+PATHS 2 interiors 3 spawn slots 16, radar 5
+SITES 2 iteration 6 cumulative errors 0
+SITE 3 A (-16.5, 0.0, 0.0) 401/401 100.00% routes [30.46, 30.47]
+SITE 3 B (0.0, 0.0, 0.0) 401/401 100.00% routes [24.01, 24.02]
+SITE 3 C (14.0, 0.0, 3.0) 395/401 98.50% routes [28.75, 31.62]
+SITE 3 红 (0.0, 0.0, 21.0) 401/401 100.00% routes [3.0, 45.03]
+SITE 3 蓝 (0.0, 0.0, -21.0) 401/401 100.00% routes [45.04, 3.0]
+PATHS 3 interiors 3 spawn slots 16, radar 5
+SITES 3 iteration 8 cumulative errors 0
+SITE 4 A (-9.0, 0.0, 9.0) 401/401 100.00% routes [17.49, 34.63]
+SITE 4 B (3.0, 0.0, 0.0) 401/401 100.00% routes [24.21, 24.19]
+SITE 4 C (12.5, 0.0, -5.0) 401/401 100.00% routes [31.59, 23.19]
+SITE 4 红 (0.0, 0.0, 21.0) 401/401 100.00% routes [3.0, 45.4]
+SITE 4 蓝 (0.0, 0.0, -21.0) 401/401 100.00% routes [45.4, 3.0]
+PATHS 4 interiors 3 spawn slots 16, radar 5
+SITES 4 iteration 10 cumulative errors 0
+
+[squad23]
+PASS roster 1+9
+PASS connected 0
+PASS up 0 (19.41663, 2.400839, 1.411838)
+PASS down 0 (19.07233, 0.000839, 12.20902)
+PASS connected 1
+PASS up 1 (8.3, 2.900828, 1.382707)
+PASS down 1 (8.3, 0.000839, 11.2653)
+PASS tunnel 1 (-11.0, -3.499178, 2.435055)
+PASS connected 2
+PASS up 2 (3.65, 3.239577, 1.365221)
+PASS down 2 (3.65, 0.000839, 10.55955)
+PASS connected 3
+PASS up 3 (-10.0, 2.700828, 5.411866)
+PASS down 3 (-10.0, 0.000839, 15.55503)
+PASS connected 4
+PASS up 4 (4.099957, 3.679478, 1.37656)
+PASS down 4 (4.097755, 0.000839, 11.55646)
+PASS tunnel 4 (12.0, -3.499172, 2.434863)
+PASS respawn
+PASS round [25, 30] frames 3496
+BOT_US 352 recoveries 0
+PASS restart
+BOT ERRORS 0
+
+[doors25]
+SWITCH 1 MAP 1 errors 0
+SWITCH 2 MAP 2 errors 0
+SWITCH 3 MAP 3 errors 0
+SWITCH 4 MAP 4 errors 0
+SWITCH 5 MAP 0 errors 0
+SWITCH 6 MAP 1 errors 0
+SWITCH 7 MAP 2 errors 0
+SWITCH 8 MAP 3 errors 0
+SWITCH 9 MAP 4 errors 0
+SWITCH 10 MAP 0 errors 0
+SWITCH 11 MAP 1 errors 0
+SWITCH 12 MAP 2 errors 0
+SWITCH 13 MAP 3 errors 0
+SWITCH 14 MAP 4 errors 0
+SWITCH 15 MAP 0 errors 0
+SWITCH 16 MAP 1 errors 0
+SWITCH 17 MAP 2 errors 0
+SWITCH 18 MAP 3 errors 0
+SWITCH 19 MAP 4 errors 0
+SWITCH 20 MAP 0 errors 0
+DOORS ERRORS 0
+
+[matrix24]
+MATRIX 0 hosted + 5 maps, cumulative errors 0
+MATRIX 1 hosted + 5 maps, cumulative errors 0
+MATRIX 2 hosted + 5 maps, cumulative errors 0
+MATRIX 3 hosted + 5 maps, cumulative errors 0
+MATRIX 4 hosted + 5 maps, cumulative errors 0
+MATRIX 5 hosted + 5 maps, cumulative errors 0
+SWITCH end stage 10
+RESTART nodes 325 -> 318 memory 272967117 -> 272965460
+MATRIX ERRORS 0
+
+[network24]
+PASS step 1 stage 0 kind 1 phase waiting map 0
+PASS step 2 stage 1 kind 1 phase live map 1
+PASS step 3 stage 1 kind 1 phase live map 1
+PASS step 4 stage 1 kind 3 phase live map 1
+PASS step 5 stage 2 kind 3 phase live map 1
+PASS step 6 stage 2 kind 4 phase live map 1
+PASS step 7 stage 3 kind 4 phase live map 1
+PASS step 8 stage 3 kind 4 phase live map 1
+PASS step 9 stage 4 kind 4 phase live map 4
+FINISHED 9 phase live
+PASS step 1 stage 0 kind 1 phase waiting map 0
+PASS step 2 stage 1 kind 1 phase buy map 1
+PASS synchronized door
+PASS step 3 stage 1 kind 1 phase live map 1
+PASS step 4 stage 1 kind 1 phase live map 1
+PASS synchronized ABC
+PASS step 5 stage 2 kind 3 phase live map 1
+PASS synchronized flags
+PASS step 6 stage 3 kind 4 phase live map 1
+FINISHED 6 phase live
+
+[room23]
+PASS host team delivery, ready and bot vacated
+PASS host loaded countdown
+PASS host team privacy + bot refill + glass
+PASS host midgame join
+PASS host kick
+FINISHED host 5 play play 10
+PASS client UDP [LAN]
+PASS client bad password rejected
+PASS client bad version rejected
+PASS client authenticated mixed lobby
+PASS client same team
+PASS client team and vote
+PASS client map ack
+PASS chat all, team ping, throttle
+PASS client left
+PASS client reconnect
+PASS client late state + broken pane
+FINISHED client 9 home play 0
+
+[sync]
+PASS host zone plus drop
+PASS host remote optic + cost
+PASS host two requests one owner
+PASS host map cleared
+FINISHED host
+PASS client initial map and economy
+PASS client client balance
+PASS client replicated smoke, armor and pickup
+PASS client switch neon and reset
+PASS client second switch and basic kit
+FINISHED client
+PASS extra0 initial map and economy
+PASS extra0 replicated smoke, armor and pickup
+PASS extra0 switch neon and reset
+PASS extra0 second switch and basic kit
+FINISHED extra0
+
+[lan]
+PASS host room creation
+PASS host initial host
+PASS host client pulse defeated host
+PASS host 3s respawn 3000
+PASS host new spawn
+PASS host ten peers balanced
+PASS host disconnect removal
+PASS host equipment, crouch, position, pitch
+PASS host end at 30
+FINISHED host
+PASS client client team and roster
+PASS client authoritative KO and ammo
+PASS client reload and roster
+PASS client result synced
+PASS client rematch synced
+PASS client host left
+FINISHED client
+PASS extra0 late join score
+FINISHED extra0
+PASS extra1 late join score
+FINISHED extra1
+PASS extra2 late join score
+FINISHED extra2
+PASS extra3 late join score
+FINISHED extra3
+PASS extra4 late join score
+FINISHED extra4
+PASS extra5 late join score
+FINISHED extra5
+PASS extra6 late join score
+FINISHED extra6
+PASS extra7 late join score
+FINISHED extra7
+
+[bench25]
+OpenGL API 3.3.0 NVIDIA 572.16 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060 6GB
+LOAD 0 ms=1095.7
+BENCH 0 2 FPS 323.8 low 146.5 ms 3.089 p95 4.011 p99 5.059 calls 268.1 mem 127.7 vram 245.6 bots 9
+BENCH 0 0 FPS 400.4 low 164.7 ms 2.497 p95 3.934 p99 4.879 calls 181.4 mem 129.9 vram 216.2 bots 9
+LOAD 1 ms=148.9
+BENCH 1 2 FPS 297.7 low 43.2 ms 3.359 p95 4.391 p99 16.291 calls 210.2 mem 129.0 vram 253.0 bots 9
+BENCH 1 0 FPS 452.3 low 231.8 ms 2.211 p95 3.164 p99 3.831 calls 138.0 mem 129.0 vram 221.3 bots 9
+LOAD 2 ms=123.4
+BENCH 2 2 FPS 349.4 low 164.6 ms 2.862 p95 4.183 p99 5.160 calls 262.2 mem 129.7 vram 230.7 bots 9
+BENCH 2 0 FPS 465.1 low 191.7 ms 2.150 p95 3.316 p99 4.406 calls 123.1 mem 129.7 vram 199.9 bots 9
+LOAD 3 ms=175.6
+BENCH 3 2 FPS 344.2 low 186.6 ms 2.906 p95 4.161 p99 4.769 calls 271.9 mem 129.6 vram 253.2 bots 9
+BENCH 3 0 FPS 396.7 low 163.8 ms 2.521 p95 3.569 p99 4.812 calls 182.8 mem 129.6 vram 221.6 bots 9
+LOAD 4 ms=132.8
+BENCH 4 2 FPS 249.5 low 124.1 ms 4.008 p95 5.417 p99 6.623 calls 332.9 mem 134.6 vram 248.5 bots 9
+BENCH 4 0 FPS 258.7 low 109.4 ms 3.866 p95 5.732 p99 7.428 calls 213.1 mem 134.6 vram 216.9 bots 9
+
+[desert25]
+OpenGL API 3.3.0 NVIDIA 572.16 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060 6GB
+LOAD 1 ms=197.9
+LONG frames_over_10ms=29 consecutive=26 max=87.307
+BENCH 1 2 FPS 364.4 low 65.4 ms 2.744 p95 3.619 p99 5.928 calls 209.4 mem 128.5 vram 252.1 bots 9
+LONG frames_over_10ms=0 consecutive=0 max=7.801
+BENCH 1 2 FPS 394.1 low 203.8 ms 2.537 p95 3.430 p99 4.039 calls 203.5 mem 128.6 vram 252.1 bots 9
+LONG frames_over_10ms=0 consecutive=0 max=5.92
+BENCH 1 2 FPS 408.7 low 244.6 ms 2.447 p95 3.226 p99 3.682 calls 250.8 mem 128.6 vram 252.1 bots 9
+
+[fade25]
+OpenGL API 3.3.0 NVIDIA 572.16 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060 6GB
+LOAD 1 ms=204.1
+SPIKE frame=740 ms=10.814 process=6.105 physics=1.911 objects=478.0 calls=282.0
+SPIKE frame=3180 ms=16.632 process=3.076 physics=0.959 objects=443.0 calls=231.0
+LONG frames_over_10ms=2 consecutive=1 max=16.632
+BENCH 1 2 FPS 385.3 low 153.3 ms 2.596 p95 3.956 p99 5.433 calls 242.4 mem 126.9 vram 250.5 bots 9
+
+[sustain25]
+OpenGL API 3.3.0 NVIDIA 572.16 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060 6GB
+LOAD 0 ms=988.5
+LONG frames_over_10ms=0 consecutive=0 max=9.878
+BENCH 0 2 FPS 324.9 low 158.2 ms 3.077 p95 4.393 p99 5.378 calls 252.1 mem 127.4 vram 245.6 bots 9
+LOAD 1 ms=137.9
+SPIKE frame=549 ms=18.252 process=3.225 physics=1.135 objects=303.0 calls=198.0
+SPIKE frame=856 ms=79.941 process=17.489 physics=1.314 objects=326.0 calls=221.0
+SPIKE frame=858 ms=15.034 process=17.489 physics=1.314 objects=324.0 calls=219.0
+LONG frames_over_10ms=35 consecutive=33 max=79.941
+BENCH 1 2 FPS 361.3 low 63.0 ms 2.768 p95 3.614 p99 5.112 calls 199.4 mem 128.3 vram 251.6 bots 9
+LOAD 2 ms=116.0
+LONG frames_over_10ms=0 consecutive=0 max=7.71
+BENCH 2 2 FPS 353.8 low 179.1 ms 2.827 p95 3.855 p99 4.833 calls 294.8 mem 129.1 vram 229.3 bots 9
+LOAD 3 ms=169.3
+LONG frames_over_10ms=0 consecutive=0 max=9.353
+BENCH 3 2 FPS 339.9 low 150.7 ms 2.942 p95 4.120 p99 5.380 calls 286.4 mem 129.0 vram 251.0 bots 9
+LOAD 4 ms=145.4
+SPIKE frame=3738 ms=10.41 process=8.36 physics=1.44 objects=353.0 calls=302.0
+LONG frames_over_10ms=1 consecutive=1 max=10.41
+BENCH 4 2 FPS 252.6 low 124.6 ms 3.960 p95 5.641 p99 7.267 calls 318.5 mem 134.5 vram 246.8 bots 9
+
+[verify25]
+VERIFIED harbor 52 surfaces 27 linked textures
+VERIFIED dunes 33 surfaces 27 linked textures
+VERIFIED polar 34 surfaces 18 linked textures
+VERIFIED pier 31 surfaces 24 linked textures
+VERIFIED neon 37 surfaces 24 linked textures
+
+[probe25no_shadow]
+OpenGL API 3.3.0 NVIDIA 572.16 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060 6GB
+LOAD 1 ms=198.7
+SPIKE frame=1363 ms=77.287 process=6.487 physics=1.967 objects=234.0 calls=129.0
+SPIKE frame=3672 ms=15.611 process=4.257 physics=1.166 objects=182.0 calls=77.0
+LONG frames_over_10ms=2 consecutive=1 max=77.287
+BENCH 1 2 FPS 441.8 low 141.4 ms 2.263 p95 3.348 p99 4.146 calls 110.2 mem 127.7 vram 251.7 bots 9
+
+[probe25no_local]
+OpenGL API 3.3.0 NVIDIA 572.16 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060 6GB
+LOAD 1 ms=199.0
+SPIKE frame=522 ms=24.823 process=5.884 physics=2.129 objects=274.0 calls=169.0
+LONG frames_over_10ms=1 consecutive=1 max=24.823
+BENCH 1 2 FPS 435.1 low 181.3 ms 2.299 p95 3.266 p99 4.169 calls 170.9 mem 127.7 vram 251.7 bots 9
+
+[release]
+OpenGL API 3.3.0 NVIDIA 572.16 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060 6GB
+V25_START players=10 map=0 page=play
+V25_RESULT score=[26, 30] winner=1 page=end seconds=57.5666666666647
+V25_RESTART ok=true players=10 score=[0, 0]
+V25_MAP 0 slots=15 textures=84 ok=true
+V25_MAP 1 slots=15 textures=90 ok=true
+V25_MAP 2 slots=11 textures=60 ok=true
+V25_MAP 3 slots=13 textures=66 ok=true
+V25_MAP 4 slots=13 textures=72 ok=true

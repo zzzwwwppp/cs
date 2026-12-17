@@ -50,6 +50,8 @@ func opponent(p,q):
 func fighting():return not paused and state.phase=="live" and game.victor<0 and game.room.phase=="play"
 func begin():
 	clear()
+	game.arena.climate.restore(0)
+	state.portal=0
 	last_kind=cfg.kind
 	epoch+=1
 	sites=load("res://rules/zone%d.tres"%game.map_id)
@@ -111,6 +113,7 @@ func replicate(stage:int,token:int,settings:Dictionary,data:Dictionary,stop:bool
 	epoch=token
 	var prev=state.phase
 	cfg.apply(settings)
+	if data.has("portal"):game.arena.climate.restore(data.portal)
 	state=data
 	paused=stop
 	elapsed=clock

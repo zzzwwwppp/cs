@@ -53,7 +53,7 @@ func build():
 	dispose()
 	previous=str(ctx.cfg.kind)+"-"+str(ctx.game.map_id)
 	if ctx.cfg.kind==3:
-		for i in 3:ring(ctx.sites.zones[i],2.65,"ABC"[i],NEUTRAL)
+		for i in 3:ring(ctx.state.zones[i].pos if ctx.state.has("zones") else ctx.sites.zones[i],2.65,"ABC"[i],NEUTRAL)
 	elif ctx.cfg.kind==4:
 		for i in 2:
 			ring(ctx.sites.bases[i],2.,["红方基地","蓝方基地"][i],SIDES[i])
@@ -103,6 +103,7 @@ func _process(_dt):
 	if ctx.cfg.kind==3 and s.has("zones"):
 		for i in 3:
 			var z=s.zones[i]
+			marks[i][1].get_parent().position=z.pos
 			marks[i][0].albedo_color=tint(z.owner)
 			marks[i][1].modulate=tint(z.owner)
 	if ctx.cfg.kind==4 and s.has("flags"):

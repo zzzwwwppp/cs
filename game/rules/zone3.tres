@@ -3,5 +3,5 @@
 
 [resource]
 script = ExtResource("1")
-zones = PackedVector3Array(-15,0,0, 0,0,1, 14,0,0)
-bases = PackedVector3Array(0,0,21, 0,0,-21)
+zones = PackedVector3Array(-16.5,0,0.0, 0.0,0,0.0, 14.0,0,3.0)
+bases = PackedVector3Array(0.0,0,21.0, 0.0,0,-21.0)
