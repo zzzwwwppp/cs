@@ -153,6 +153,7 @@ func radar(ui,mid,zoom,full):
 				pos=carrier.position if carrier.team==ctx.game.me.team else ctx.sites.bases[i]
 				if carrier.team!=ctx.game.me.team:obj="失"
 		var delta=Vector2(pos.x,pos.z)*zoom
+		if not full and ui.state.rotate:delta=delta.rotated(ctx.game.me.rotation.y)
 		var pt=mid+(delta if full else delta.limit_length(80))
 		ui.draw_circle(pt,15 if full else 10,ui.INK)
 		ui.label(pt.x,pt.y+(7 if full else 5),obj,20 if full else 13,c,ui.bold,true)

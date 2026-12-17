@@ -56,6 +56,7 @@ func _ready() -> void:
 		"pulse2":[0.33,530,48,0.29], "step":[0.115,103,52,0.76],
 		"hit":[0.105,1600,820,0.2], "point":[0.36,588,1244,0.02],
 		"reload":[0.62,190,720,0.24], "switch":[0.19,410,180,0.41],
+		"page":[.145,220,540,.03],"confirm":[.23,490,1200,.02],"error":[.24,370,127,.05],
 		"ui":[0.105,520,815,0.01], "win":[1.25,260,1050,0.02]
 	}
 	for key in recipes:
@@ -204,3 +205,13 @@ func ambience(level: int) -> void:
 
 func _process(_dt: float) -> void:
 	atmosphere.volume_db=linear_to_db(maxf(.00001,volume*game.options.get("ambient",65)*.01))-7
+func preview(key,gain):
+	if headless or gain<=0:return
+	if key=="speech" and voices:
+		DisplayServer.tts_speak("跃港行动，语音试听",voices[0],roundi(gain*100),1.,1.,0,true)
+		return
+	var player=pool[cursor]
+	cursor=(cursor+1)%pool.size()
+	player.stream=samples[{"ambient":"cloth","effects":"switch","talk":"point","speech":"start"}.get(key,"confirm")]
+	player.volume_db=linear_to_db(gain)-4
+	player.play()

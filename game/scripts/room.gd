@@ -1,6 +1,6 @@
 extends Node
 const PORT=27817
-const PROTOCOL="PS25.1"
+const PROTOCOL="PS26.1"
 var game
 var title="跃港行动"
 var password=""
@@ -17,6 +17,7 @@ var countdown=0.
 var loading=0.
 var pending=""
 var target=0
+var loaded_count=0
 var loaded={}
 var round_time=0.
 var period=0.
@@ -56,7 +57,7 @@ func auth(id:int,data:PackedByteArray):
 	if game.server:
 		if not challenges.has(id):return
 		var reply="OK"
-		if s.get_slice("|",0)!=PROTOCOL:reply="网络版本不一致，请使用 V2.5"
+		if s.get_slice("|",0)!=PROTOCOL:reply="网络版本不一致，请使用 V2.6"
 		elif enabled and (game.victor>=0 and phase!="room" or (phase!="room" and not game.contest.cfg.join) or game.squad.human_count()>=game.contest.cfg.cap):reply="房间已满或当前阶段禁止加入"
 		elif s.get_slice("|",1)!=(challenges[id]+password).sha256_text():reply="房间密码错误"
 		challenges.erase(id)
@@ -182,10 +183,12 @@ func publish():
 		if p.uid>1 and multiplayer.get_peers().has(p.uid):
 			var peer=multiplayer.multiplayer_peer.get_peer(p.uid)
 			if peer:latencies[p.uid]=peer.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
-	status.rpc(title,phase,ready_list,votes,sides,game.squad.level,game.squad.desired,round_time,countdown,poll,latencies,game.map_id)
+	status.rpc(title,phase,ready_list,votes,sides,game.squad.level,game.squad.desired,round_time,countdown,poll,latencies,game.map_id,loaded.size())
 
 @rpc("authority","call_remote","reliable")
-func status(label:String,state:String,flags:Dictionary,ballot:Dictionary,sides:Dictionary,grade:int,total:int,clock:float,left:float,proposals:Dictionary,ping:Dictionary,map:int):
+func status(label:String,state:String,flags:Dictionary,ballot:Dictionary,sides:Dictionary,grade:int,total:int,clock:float,left:float,proposals:Dictionary,ping:Dictionary,map:int,done:int):
+	loaded_count=done
+	if state=="room":game.map_id=map
 	enabled=true
 	title=label
 	phase=state
@@ -207,7 +210,7 @@ func status(label:String,state:String,flags:Dictionary,ballot:Dictionary,sides:D
 		game.field.reset()
 		game.sound.ambience(-1)
 		game.ui.open("room")
-	if phase=="loading":game.ui.open("loading")
+
 
 func joined(id):
 	if not enabled:return
@@ -337,7 +340,11 @@ func prepare(level:int,number:int):
 
 @rpc("any_peer","call_remote","reliable")
 func confirm(number:int):
-	if game.server and phase=="loading" and number==nonce:loaded[multiplayer.get_remote_sender_id()]=true
+	if game.server and phase=="loading" and number==nonce:
+		var id=multiplayer.get_remote_sender_id()
+		if game.players.has(id) and not loaded.has(id):
+			loaded[id]=true
+			publish()
 
 func load_tick(dt):
 	if pending:
@@ -349,7 +356,9 @@ func load_tick(dt):
 			pending=""
 			game.arena.load_level(target)
 			loading=1.
-			if game.server:loaded[1]=true
+			if game.server:
+				loaded[1]=true
+				publish()
 			else:confirm.rpc_id(1,nonce)
 		elif state!=ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			game.leave("加载地图资源失败")

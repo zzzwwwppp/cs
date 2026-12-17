@@ -12,6 +12,7 @@ func run():
 	g=load("res://main.tscn").instantiate()
 	root.add_child(g)
 	g.nickname=role
+	g.ui.state.actor=3 if role=="host" else 0
 	r=g.room
 	if role=="host":
 		r.host("潮汐试验场","航线")
@@ -48,7 +49,8 @@ func _physics_process(dt):
 					if not g.comms.history.any(func(row):return "队友测试" in row[0]):
 						done(false)
 						return false
-					go(1,"team delivery, ready and bot vacated")
+					if not g.players.values().any(func(p):return p.uid>1 and p.variant==0):done(false);return false
+					go(1,"team delivery, ready and bot vacated + client appearance")
 					r.begin()
 			1:
 				if g.map_id==2 and r.phase=="play":
@@ -74,6 +76,20 @@ func _physics_process(dt):
 				if r.rooms.size():
 					var entry=r.rooms.values()[0]
 					if not entry.locked or entry.total!=10 or entry.name!="潮汐试验场":done(false);return false
+					var page=g.ui.screen
+					page.sync_rows()
+					if not page.controls.has("row0"):done(false);return false
+					page.search.text="不匹配"
+					page.sync_rows()
+					if not "找到 0 个" in page.count.text:done(false);return false
+					page.search.text="潮汐"
+					page.sync_rows()
+					if not "找到 1 个" in page.count.text:done(false);return false
+					page.controls.like0.pressed.emit()
+					page.controls.like0.pressed.emit()
+					page.controls.row0.pressed.emit()
+					if g.ui.address_box.text!=entry.ip:done(false);return false
+					print("PASS visible room, filter, favorite and manual address")
 					ip=entry.ip
 					go(1,"UDP "+ip)
 					r.password="错误"
@@ -92,7 +108,8 @@ func _physics_process(dt):
 					g.join_room(ip)
 			3:
 				if g.active and r.phase=="room" and g.players.size()==10:
-					go(4,"authenticated mixed lobby")
+					if g.players[1].variant!=1 or g.me.variant!=0:done(false);return false
+					go(4,"authenticated mixed lobby + host appearance")
 					r.event("side",0)
 					r.event("vote",2)
 			4:

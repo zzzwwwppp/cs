@@ -1,4 +1,4 @@
-# 跃港行动 2.5 美术资源与许可记录
+# 跃港行动 2.6 美术资源与许可记录
 
 | 范围 | 来源 | 许可与使用说明 |
 | --- | --- | --- |
@@ -44,3 +44,8 @@
 | [brick_wall_001](https://polyhaven.com/a/brick_wall_001) | Rob Tuytel、Dimitrios Savva |
 | [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | 见来源页 |
 | [qwantani_dusk_2_puresky](https://polyhaven.com/a/qwantani_dusk_2_puresky) | 见来源页 |
+
+## V2.6 界面
+
+- [Noto Sans SC 变量字体](https://github.com/google/fonts/tree/main/ofl/notosanssc) 取自 Google Fonts 的 Noto Sans SC 目录，SIL Open Font License 1.1。原字体文件改名为 NotoSansSC.ttf，内容未修改。许可证随源码保存在 game/ui/fonts/OFL.txt，Windows 分发包附 OFL.txt。文件 SHA256 为 A3041811A78C361B1DE50F953C805E0244951C21C5BD412F7232EF0D899AF0DA。
+- game/ui/icons 下的矢量图标及界面标志由本项目绘制。菜单背景、缩略图由本项目 V2.5 场景渲染，延续上表中的材质授权。24 张透明装备图来自本项目模型。交互音使用 sound.gd 内生成的音调和噪声，无外部音频依赖。

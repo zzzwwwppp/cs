@@ -5,6 +5,7 @@ const Pilot = preload("res://scripts/pilot.gd")
 const Interface = preload("res://scripts/interface.gd")
 const Sound = preload("res://scripts/sound.gd")
 const DB = preload("res://scripts/catalog.gd")
+var interaction=preload("res://ui/hud/interaction.gd").new()
 const PORT := 27816
 const LIMIT := 10
 const GOAL := 30
@@ -82,6 +83,8 @@ func _ready() -> void:
 	contest.bank.setup(contest)
 	ui.game = self
 	add_child(ui)
+	if not cfg.get_value("prefs","full",false) and DisplayServer.get_name()!="headless" and ui.state.resolution in range(9) and not "--resolution" in OS.get_cmdline_args():
+		DisplayServer.window_set_size(preload("res://ui/settings/options.gd").SIZES[ui.state.resolution])
 	comms.setup(self)
 	ui.open("home")
 	if OS.get_cmdline_user_args().has("--offline-check"):
@@ -187,7 +190,7 @@ func join_room(address: String) -> void:
 	ui.open("connecting")
 
 func _connected() -> void:
-	introduce.rpc_id(1,nickname)
+	introduce.rpc_id(1,nickname,ui.state.actor%2,bool(options.voice))
 
 func _lost() -> void:
 	leave("房主已关闭房间或网络连接中断")
@@ -252,7 +255,7 @@ func disappear(id: int) -> void:
 		p.queue_free()
 
 @rpc("any_peer","call_remote","reliable")
-func introduce(title: String) -> void:
+func introduce(title: String,appearance:int=0,radio:bool=false) -> void:
 	if not server:
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -262,7 +265,7 @@ func introduce(title: String) -> void:
 		return
 	if not players.has(id):squad.vacancy()
 	if players.size() < contest.cfg.cap and not players.has(id):
-		_register_player(id,title)
+		_register_player(id,title,appearance,radio)
 		squad.fill()
 		room.joined(id)
 
@@ -283,7 +286,10 @@ func rules(paid: bool, seconds: int, bonus: int, level: int, round_id: int) -> v
 	buy_seconds=seconds
 	reward=bonus
 
-func _register_player(id: int, title: String) -> void:
+func _register_player(id: int, title: String,appearance:int=0,radio:bool=false) -> void:
+	if id==1:
+		appearance=ui.state.actor%2
+		radio=bool(options.voice)
 	if id!=1: rules.rpc_id(id,economy,buy_seconds,reward,map_id,stage)
 	var counts := [0,0]
 	var names := []
@@ -291,7 +297,7 @@ func _register_player(id: int, title: String) -> void:
 		if not contest.observers.has(p.uid):counts[p.team] += 1
 		names.append(p.nick)
 		if id != 1:
-			appear.rpc_id(id,p.uid,p.nick,p.team,p.position,p.life)
+			appear.rpc_id(id,p.uid,p.nick,p.team,p.position,p.life,p.variant,p.voice_enabled)
 	var side := 0 if counts[0] <= counts[1] else 1
 	var label := title.strip_edges().replace("\n","").replace("\r","").replace("\t","").left(10)
 	if label.is_empty():
@@ -303,9 +309,9 @@ func _register_player(id: int, title: String) -> void:
 		n += 1
 	var pos := spawn_point(side,counts[side])
 	next_life += 1
-	appear(id,label,side,pos,next_life)
+	appear(id,label,side,pos,next_life,appearance,radio)
 	if not solo and id != 1:
-		appear.rpc(id,label,side,pos,next_life)
+		appear.rpc(id,label,side,pos,next_life,appearance,radio)
 		contest.join(players[id])
 		contest.share()
 		field.share(id)
@@ -326,12 +332,14 @@ func spawn_point(side: int, order: int) -> Vector3:
 	return Vector3(0,0.08,26*signum)
 
 @rpc("authority","call_remote","reliable")
-func appear(id: int, title: String, side: int, pos: Vector3, life: int) -> void:
+func appear(id: int, title: String, side: int, pos: Vector3, life: int,appearance:int=-1,radio:bool=false) -> void:
 	if players.has(id):
 		return
 	var p := Pilot.new()
 	add_child(p)
 	players[id] = p
+	p.variant=posmod(id,2) if appearance<0 else clampi(appearance,0,1)
+	p.voice_enabled=radio
 	p.init(id,title,side,id==multiplayer.get_unique_id())
 	p.spawn(pos,life,0.0)
 	if economy: p.basic_kit()
@@ -420,9 +428,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_Q: action(me.previous)
 			KEY_G: action(31)
 			KEY_E:
-				var gate=arena.climate.nearby(me)
-				if gate>=0:action(41,gate)
-				else:action(32,field.nearest(me))
+				var action_target=interaction.pick(self,me)
+				if action_target:action(action_target[0],action_target[1])
 			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5:
 				var index: int = me.pack[key-KEY_1]
 				if index>=0: action(index)
@@ -566,6 +573,7 @@ func _physics_process(dt: float) -> void:
 	var controls: bool = ui.page == "play"
 	if me.hp>0:
 		if me.position.y < -4.2: me.position=spawn_point(me.team,0)
+		contest.stats.track(me,dt)
 		me.walk(dt,controls,jump)
 		var pressed := controls and (tap or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 		if server:
@@ -681,6 +689,8 @@ func damage(p: Pilot, other, amount: int) -> bool:
 		var previous_hp: int=other.hp
 		other.hp = maxi(0,other.hp-amount+absorb)
 		if contest.opponent(p,other):contest.stats.record_hit(p,other,previous_hp-other.hp)
+		if p.mine:feedback(previous_hp-other.hp)
+		elif p.uid>1:feedback.rpc_id(p.uid,previous_hp-other.hp)
 		if other.hp<=0:
 			other.deaths+=1
 			other.respawn=RESPAWN
@@ -710,6 +720,11 @@ func damage(p: Pilot, other, amount: int) -> bool:
 	return confirmed
 
 @rpc("authority","call_remote","unreliable",2)
+func feedback(n:int):
+	ui.combat.amount=n
+	ui.combat.number_time=.55
+
+@rpc("authority","call_remote","unreliable",2)
 func injury(source:Vector3):
 	if me:ui.overlay.hurt(me,source)
 
@@ -718,7 +733,7 @@ func point(id: int, defeated: String) -> void:
 	var p: Pilot = players.get(id)
 	if not p:
 		return
-	ui.feed(p.nick,defeated,p.team)
+	ui.feed(p.nick,defeated,p.team,p.slot)
 	if p.mine:
 		ui.overlay.point(self)
 		ui.notice("击败  "+defeated)
@@ -856,3 +871,19 @@ func rematch(changing:=false) -> void:
 	_ui_play()
 	if not solo:
 		_publish(true)
+func speak_status():
+	if not active or not me:return
+	me.voice_enabled=bool(options.voice)
+	if solo:return
+	if server:sync_mic.rpc(1,me.voice_enabled)
+	else:toggle_mic.rpc_id(1,me.voice_enabled)
+@rpc("any_peer","call_remote","reliable")
+func toggle_mic(value:bool):
+	if not server:return
+	var id=multiplayer.get_remote_sender_id()
+	if players.has(id):
+		players[id].voice_enabled=value
+		sync_mic.rpc(id,value)
+@rpc("authority","call_remote","reliable")
+func sync_mic(id:int,value:bool):
+	if players.has(id):players[id].voice_enabled=value

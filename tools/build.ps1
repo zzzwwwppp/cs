@@ -34,13 +34,14 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "Navigation validation failed: $task" }
         }
     }
-    & $Godot --headless --path game --export-release 'Windows Desktop' '../build/PortShift-V2.5.exe'
+    & $Godot --headless --path game --export-release 'Windows Desktop' '../build/PortShift-V2.6.exe'
     if ($LASTEXITCODE -ne 0) { throw 'Export failed' }
     & $Godot --headless --path game --script (Join-Path $PSScriptRoot 'notices.gd')
     if ($LASTEXITCODE -ne 0) { throw 'Notice generation failed' }
     Copy-Item -LiteralPath 'PLAY.txt' -Destination 'build\PLAY.txt'
     Copy-Item -LiteralPath 'ART_LICENSES.md' -Destination 'build\ART_LICENSES.md'
-    Compress-Archive -LiteralPath 'build\PortShift-V2.5.exe','build\PLAY.txt','build\NOTICE.txt','build\ART_LICENSES.md' -DestinationPath 'build\PortShift-V2.5-Win64.zip' -Force
+    Copy-Item -LiteralPath 'game/ui/fonts/OFL.txt' -Destination 'build\OFL.txt'
+    Compress-Archive -LiteralPath 'build\PortShift-V2.6.exe','build\PLAY.txt','build\NOTICE.txt','build\ART_LICENSES.md','build\OFL.txt' -DestinationPath 'build\PortShift-V2.6-Win64.zip' -Force
     Get-ChildItem -LiteralPath build
 } finally {
     Pop-Location

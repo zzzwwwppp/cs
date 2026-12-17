@@ -1,0 +1,211 @@
+=== full26.txt ===
+PASS classic24 warnings 0
+PASS personal24 warnings 0
+PASS zones24 warnings 0
+PASS flags24 warnings 0
+PASS rotation24 warnings 0
+PASS stats24 warnings 0
+PASS sites24 warnings 0
+PASS doors25 warnings 0
+PASS matrix24 warnings 1
+PASS round23 warnings 0
+PASS squad23 warnings 0
+PASS controls warnings 0
+PASS input23 warnings 0
+PASS poses23 warnings 0
+PASS audio23 warnings 0
+PASS solo warnings 0
+PASS items warnings 0
+PASS optics warnings 0
+PASS levels warnings 0
+PASS hd_ui warnings 0
+PASS hd_probe warnings 0
+PASS complete24 warnings 0
+22/22 completed.
+=== layout26.txt ===
+PASS page flow, controls, Unicode, 24 models, 9 tabs, swap, cancel and restart checked
+PASS shop, receipt, score, rematch, history, pause checked
+STRESS 100 changes widgets=1707 start=417.036604881287 end=417.036845207214 peak=446.456853866577
+INTERFACE TEST pressed=334 errors=0
+=== sizes26.txt ===
+SIZE (1280, 720) window=(1280, 720) hitboxes=153 errors=0
+SIZE (1366, 768) window=(1366, 768) hitboxes=153 errors=0
+SIZE (1600, 900) window=(1600, 900) hitboxes=153 errors=0
+SIZE (1920, 1080) window=(1920, 1080) hitboxes=153 errors=0
+SIZE (1920, 1200) window=(1920, 1200) hitboxes=153 errors=0
+SIZE (2560, 1440) window=(2560, 1440) hitboxes=153 errors=0
+SIZE (2560, 1080) window=(2560, 1080) hitboxes=153 errors=0
+SIZE (3440, 1440) window=(3440, 1440) hitboxes=153 errors=0
+SIZE (3840, 2160) window=(3840, 2160) hitboxes=153 errors=0
+SIZES controls=1377 rollback=(1920, 1080)
+INTERFACE TEST pressed=0 errors=0
+=== soak26.txt ===
+BEGIN 9 bots 2026-12-17T16:54:22
+SAMPLE 0 matches=0 resets=0 nodes=417 mem=255.2 peak=255.4 score=[0, 0] phase=buy ai_us=0
+SAMPLE 60 matches=1 resets=1 nodes=370 mem=274.2 peak=286.0 score=[0, 0] phase=live ai_us=441
+SAMPLE 120 matches=1 resets=1 nodes=370 mem=286.1 peak=286.3 score=[1, 2] phase=live ai_us=439
+SAMPLE 180 matches=2 resets=2 nodes=367 mem=279.7 peak=292.9 score=[0, 0] phase=buy ai_us=412
+SAMPLE 240 matches=3 resets=3 nodes=356 mem=286.0 peak=292.9 score=[0, 0] phase=buy ai_us=434
+SAMPLE 300 matches=3 resets=3 nodes=356 mem=286.7 peak=292.9 score=[1, 2] phase=break ai_us=417
+SAMPLE 360 matches=4 resets=4 nodes=388 mem=284.0 peak=295.7 score=[0, 1] phase=live ai_us=401
+SAMPLE 420 matches=5 resets=5 nodes=410 mem=286.8 peak=295.7 score=[0, 0] phase=live ai_us=399
+SAMPLE 480 matches=5 resets=5 nodes=410 mem=286.8 peak=295.7 score=[0, 3] phase=break ai_us=383
+SAMPLE 540 matches=7 resets=7 nodes=367 mem=281.7 peak=299.9 score=[0, 0] phase=buy ai_us=391
+SAMPLE 600 matches=7 resets=7 nodes=367 mem=281.7 peak=299.9 score=[2, 2] phase=break ai_us=395
+SAMPLE 660 matches=8 resets=8 nodes=356 mem=287.4 peak=299.9 score=[0, 0] phase=live ai_us=396
+SAMPLE 720 matches=9 resets=9 nodes=389 mem=284.0 peak=299.9 score=[0, 0] phase=live ai_us=401
+SAMPLE 780 matches=10 resets=10 nodes=410 mem=286.8 peak=299.9 score=[0, 1] phase=break ai_us=405
+SAMPLE 840 matches=11 resets=11 nodes=371 mem=288.2 peak=300.0 score=[0, 0] phase=live ai_us=406
+SAMPLE 900 matches=12 resets=12 nodes=367 mem=281.8 peak=300.0 score=[0, 1] phase=buy ai_us=406
+SAMPLE 960 matches=12 resets=12 nodes=367 mem=281.8 peak=300.0 score=[2, 3] phase=break ai_us=408
+SAMPLE 1020 matches=13 resets=13 nodes=356 mem=287.4 peak=300.0 score=[0, 2] phase=break ai_us=407
+SAMPLE 1080 matches=14 resets=14 nodes=388 mem=284.0 peak=300.0 score=[0, 2] phase=live ai_us=410
+SAMPLE 1140 matches=15 resets=15 nodes=410 mem=286.9 peak=300.0 score=[0, 2] phase=break ai_us=407
+SAMPLE 1200 matches=16 resets=16 nodes=370 mem=288.3 peak=300.0 score=[2, 0] phase=buy ai_us=409
+SAMPLE 1260 matches=16 resets=16 nodes=371 mem=288.3 peak=300.0 score=[2, 3] phase=live ai_us=412
+SAMPLE 1320 matches=17 resets=17 nodes=367 mem=281.8 peak=300.0 score=[0, 2] phase=live ai_us=413
+SAMPLE 1380 matches=18 resets=18 nodes=356 mem=287.5 peak=300.0 score=[0, 2] phase=buy ai_us=410
+SAMPLE 1440 matches=19 resets=19 nodes=388 mem=284.1 peak=300.0 score=[0, 2] phase=break ai_us=410
+SAMPLE 1500 matches=20 resets=20 nodes=410 mem=286.9 peak=300.0 score=[0, 2] phase=half ai_us=410
+SAMPLE 1560 matches=21 resets=21 nodes=370 mem=288.3 peak=300.0 score=[0, 2] phase=break ai_us=409
+SAMPLE 1620 matches=22 resets=22 nodes=367 mem=281.8 peak=300.0 score=[0, 2] phase=buy ai_us=410
+SAMPLE 1680 matches=23 resets=23 nodes=356 mem=287.5 peak=300.0 score=[0, 2] phase=half ai_us=409
+SAMPLE 1740 matches=24 resets=24 nodes=388 mem=284.1 peak=300.0 score=[0, 2] phase=live ai_us=411
+SAMPLE 1800 matches=25 resets=25 nodes=410 mem=286.9 peak=300.0 score=[0, 2] phase=live ai_us=412
+SOAK DONE changes=151 seconds=1810.015 matches=25 players=10 peak=314603448
+=== benchFinal26.txt ===
+BENCH size=(1920, 1080) quality=2 adapter=NVIDIA GeForce GTX 1060 6GB
+BENCH home samples=300 avg_fps=282.29 frame_p95_ms=4.27 max_ms=6.73 memory_MiB=103.54 views=1
+BENCH inventory samples=300 avg_fps=300.72 frame_p95_ms=3.93 max_ms=4.48 memory_MiB=106.37 views=1
+BENCH heroes samples=300 avg_fps=301.51 frame_p95_ms=3.93 max_ms=4.05 memory_MiB=108.26 views=1
+BENCH settings samples=300 avg_fps=316.31 frame_p95_ms=4.18 max_ms=4.79 memory_MiB=108.76 views=0
+BENCH play samples=300 avg_fps=302.26 frame_p95_ms=4.18 max_ms=5.04 memory_MiB=114.42 views=0
+=== room23.log ===
+PASS host team delivery, ready and bot vacated + client appearance
+PASS host loaded countdown
+PASS host team privacy + bot refill + glass
+PASS host midgame join
+PASS host kick
+FINISHED host 5 play play 10
+PASS visible room, filter, favorite and manual address
+PASS client UDP [LAN]
+PASS client bad password rejected
+PASS client bad version rejected
+PASS client authenticated mixed lobby + host appearance
+PASS client same team
+PASS client team and vote
+PASS client map ack
+PASS chat all, team ping, throttle
+PASS client left
+PASS client reconnect
+PASS client late state + broken pane
+FINISHED client 9 home play 0
+=== lanUi26.txt ===
+SAVED home
+ROWS 1 visible=找到 1 个房间    ·    第 1 页    ·    版本 2.6
+SAVED servers
+SAVED client
+PASS discovered + double click + password + ready + chat
+=== network24.log ===
+PASS step 1 stage 0 kind 1 phase waiting map 0
+PASS step 2 stage 1 kind 1 phase live map 1
+PASS step 3 stage 1 kind 1 phase live map 1
+PASS step 4 stage 1 kind 3 phase live map 1
+PASS step 5 stage 2 kind 3 phase live map 1
+PASS step 6 stage 2 kind 4 phase live map 1
+PASS step 7 stage 3 kind 4 phase live map 1
+PASS step 8 stage 3 kind 4 phase live map 1
+PASS step 9 stage 4 kind 4 phase live map 4
+FINISHED 9 phase live
+PASS step 1 stage 0 kind 1 phase waiting map 0
+PASS step 2 stage 1 kind 1 phase buy map 1
+PASS synchronized door
+PASS step 3 stage 1 kind 1 phase live map 1
+PASS step 4 stage 1 kind 1 phase live map 1
+PASS synchronized ABC
+PASS step 5 stage 2 kind 3 phase live map 1
+PASS synchronized flags
+PASS step 6 stage 3 kind 4 phase live map 1
+FINISHED 6 phase live
+=== sync.log ===
+PASS host zone plus drop
+PASS host remote optic + cost
+PASS host two requests one owner
+PASS host map cleared
+FINISHED host
+PASS client initial map and economy
+PASS client client balance
+PASS client replicated smoke, armor and pickup
+PASS client switch neon and reset
+PASS client second switch and basic kit
+FINISHED client
+PASS extra0 initial map and economy
+PASS extra0 replicated smoke, armor and pickup
+PASS extra0 switch neon and reset
+PASS extra0 second switch and basic kit
+FINISHED extra0
+=== lan.log ===
+PASS host room creation
+PASS host initial host
+PASS host client pulse defeated host
+PASS host 3s respawn 3000
+PASS host new spawn
+PASS host ten peers balanced
+PASS host disconnect removal
+PASS host equipment, crouch, position, pitch
+PASS host end at 30
+FINISHED host
+PASS client client team and roster
+PASS client authoritative KO and ammo
+PASS client reload and roster
+PASS client result synced
+PASS client rematch synced
+PASS client host left
+FINISHED client
+PASS extra0 late join score
+FINISHED extra0
+PASS extra1 late join score
+FINISHED extra1
+PASS extra2 late join score
+FINISHED extra2
+PASS extra3 late join score
+FINISHED extra3
+PASS extra4 late join score
+FINISHED extra4
+PASS extra5 late join score
+FINISHED extra5
+PASS extra6 late join score
+FINISHED extra6
+PASS extra7 late join score
+FINISHED extra7
+=== battleFinal26.txt ===
+SAVED home
+SAVED team
+SAVED classic
+SAVED buy
+SAVED spectate
+SAVED chase
+SAVED score
+SAVED round
+SAVED personal
+SAVED result
+SAVED domination
+SAVED flags
+SAVED rotation
+SAVED profile
+SAVED settings
+SAVED keys
+SAVED hudsettings
+SAVED profile
+SAVED history
+=== exported Win64 ===
+OpenGL API 3.3.0 NVIDIA 572.16 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060 6GB
+V26_UI screens=11 icons=24
+V26_START players=10 map=0 page=play
+V26_RESULT score=[22, 30] winner=1 page=end seconds=58.149999999998
+V26_RESTART ok=true players=10 score=[0, 0]
+V26_MAP 0 slots=15 textures=84 ok=true
+V26_MAP 1 slots=15 textures=90 ok=true
+V26_MAP 2 slots=11 textures=60 ok=true
+V26_MAP 3 slots=13 textures=66 ok=true
+V26_MAP 4 slots=13 textures=72 ok=true

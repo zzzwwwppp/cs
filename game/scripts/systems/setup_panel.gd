@@ -52,34 +52,3 @@ func click(ui,id):
 		bots=mini(bots,cfg.cap-humans)
 		ui.bot_count=mini(ui.bot_count,cfg.cap-1)
 		cfg.start=mini(cfg.start,cfg.ceiling)
-func draw(u):
-	var cfg=u.game.contest.cfg
-	u.rect(0,0,1280,720,Color(u.INK,.96))
-	u.rect(62,46,7,40,u.GOLD)
-	u.label(86,79,"比赛规则",32,u.MILK,u.bold)
-	u.label(304,77,cfg.ABOUT[cfg.kind],19,u.MINT,u.font,false,870)
-	for i in u.game.contest.MODES.size():
-		u.button("choose_"+str(i),cfg.NAMES[i],62+i*194,111,184,52,cfg.kind==i)
-	for i in 3:u.button("rulepage"+str(i),["房间","模式参数","回合经济"][i],62,201+i*69,218,55,i==tab)
-	u.label(65,460,"已选模式",16,u.MUTED)
-	u.label(65,503,cfg.NAMES[cfg.kind],26,u.GOLD,u.bold)
-	u.label(65,538,cfg.summary(),16,u.MILK,u.font,false,220)
-	for i in ROWS[tab].size():
-		var row=ROWS[tab][i]
-		var x=317+455*(i/6)
-		var y=201+63*(i%6)
-		var v=value(u,row[0])
-		var txt=str(v)
-		if row[0]=="limit":txt=str(int(v/60)) if v else "不限"
-		if row[0]=="grade":txt=u.game.squad.LEVELS[v]
-		u.label(x,y+31,row[1],18,u.MILK,u.bold)
-		var key="tune"+str(i)
-		if row.size()==2:
-			u.button(key+"+","开启" if v else "关闭",x+181,y,227,46,v)
-		else:
-			u.button(key+"-","−",x+181,y,48,46)
-			u.label(x+295,y+32,txt,20,u.GOLD,u.bold,true)
-			u.button(key+"+","+",x+360,y,48,46)
-	u.rect(62,592,1156,1,u.LINE)
-	u.label(65,648,"计分与奖励由房主结算   /   回合竞技默认先胜 13 局，平分加时需领先两局",17,u.MUTED)
-	u.button("applyrules","确认并返回",906,610,306,58,true)

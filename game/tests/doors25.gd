@@ -32,7 +32,13 @@ func run():
 				g._fire(p)
 				check(e.open,"shot through pane "+str(center))
 			else:
-				g.action(41,j)
+				g.field.add(3,p.eye()+Vector3.DOWN*.6,Vector3.ZERO,30,1,g.field.DROP,4)
+				var loot=g.field.nearest(p)
+				var choice=g.interaction.pick(g,p)
+				check(loot>=0 and choice and choice[0]==41 and choice[1]==j,"door over loot")
+				if choice:g.action(choice[0],choice[1])
+				check(g.field.entries.has(loot),"E only opens door")
+				if loot>=0:g.field.erase(loot)
 				check(e.open,"open door")
 			check(env.mask()==g.contest.state.portal and e.open,"replicate")
 			await physics_frame

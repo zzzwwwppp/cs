@@ -32,6 +32,8 @@ var victory=false
 var last_input=-1
 var last_order=-1
 var last_click=-1
+var variant=0
+var voice_enabled=false
 var uid: int
 
 func cancel_aim() -> void:
@@ -109,7 +111,7 @@ func init(id: int, title: String, side: int, owned: bool) -> void:
 		fill.light_energy=1.23
 		fill.shadow_enabled=false
 	else:
-		render_model = Arena.character(team,posmod(uid,2))
+		render_model = Arena.character(team,variant)
 		add_child(render_model)
 		render_model.top_level = true
 		render_model.add_child(hands)
@@ -126,7 +128,7 @@ func change_side(side:int):
 		return
 	render_model.remove_child(hands)
 	render_model.queue_free()
-	render_model=Arena.character(side,posmod(uid,2))
+	render_model=Arena.character(side,variant)
 	add_child(render_model)
 	render_model.top_level=true
 	render_model.global_transform=global_transform

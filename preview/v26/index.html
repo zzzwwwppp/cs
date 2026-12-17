@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>跃港行动 · 2.6 界面实拍</title>
+<style>
+:root{color-scheme:dark;--ink:#10151c;--white:#f2f5f8;--cool:#45c8f5;--hot:#ff942e;--soft:#aab9ca;--edge:#334252}
+*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--white);font:15px/1.55 "Microsoft YaHei",system-ui,sans-serif}main{width:min(1500px,94vw);margin:auto;padding:24px 0 45px}header,.bar,footer,.tabs{display:flex;align-items:center;gap:13px;flex-wrap:wrap}header{border-bottom:1px solid var(--edge);padding-bottom:20px;margin-bottom:20px}header div{font-size:21px;font-weight:800}small{display:block;font:700 11px system-ui;letter-spacing:3px;color:var(--hot)}header img{width:48px;height:48px}
+.tag,footer{color:var(--soft);font-size:14px}.spacer{flex:1}button,select,a{color:inherit;font:inherit;text-decoration:none;cursor:pointer;border:1px solid var(--edge);border-radius:5px;background:#1c2734;padding:9px 17px;min-height:42px}a:hover,button:hover,select:hover{background:#2e4252}button[aria-pressed=true]{background:var(--hot);color:var(--ink);font-weight:700;border-color:var(--hot)}h1{margin:0;font-size:clamp(21px,2.1vw,31px)}#counter{font:600 14px system-ui;color:var(--cool)}.bar{margin:18px 0 13px}.tabs{gap:7px}select{min-width:210px}
+figure{margin:0;overflow:hidden;position:relative;aspect-ratio:16/9;background:#091019;--split:50%;border:1px solid var(--edge);border-radius:7px}
+figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+#seam{position:absolute;top:0;height:100%;width:2px;left:var(--split);background:white;pointer-events:none;box-shadow:0 0 8px #000}
+#seam:before{content:"‹  ›";display:grid;place-items:center;position:absolute;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;background:var(--hot);border-radius:50%;color:#111;font:bold 26px system-ui}
+figure:focus-within{outline:2px solid var(--cool)}footer{padding:15px 0}.dot{color:var(--hot)}footer a{font-size:13px;padding:6px 12px;min-height:0}.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:11px;border-top:1px solid var(--edge);padding-top:18px}.strip button{padding:0;overflow:hidden;text-align:left}.strip img{width:100%;display:block;aspect-ratio:16/9}.strip span{display:block;padding:8px 12px;font-size:14px}button:disabled{color:#8592a0;cursor:default;opacity:.5}[hidden]{display:none!important}@media(max-width:690px){header .tag{display:none}.bar select{order:5;flex:1}.tabs{width:100%}.tabs button{flex:1;padding:8px 6px}.tag{font-size:12px}footer span{width:100%}button,a{padding:7px 10px}}
+</style></head><body><main>
+<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true"><path fill="#ff942e" d="M3 48 20 10H58L51 25H32L27 36H45L39 48H21L16 59H-2Z"/><path fill="#f2f5f8" d="M38 28H60L45 59H21L24 52H39L46 37H34Z"/></svg><div>跃港行动<small>PORT SHIFT</small></div><span class="spacer"></span><span class="tag">GODOT 4.6.1　 /　1920 × 1080　 /　实机画面</span><div class="tabs"><button id="compare">版本对照 · 21</button><button id="more">更多实拍 · 12</button></div></header>
+<div class="bar"><span id="counter"></span><h1 id="title"></h1><span class="spacer"></span><select aria-label="选择页面" id="pages"></select><button id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button></div>
+<figure id="stage"><img id="now" alt=""><img id="old" alt=""><div id="seam"></div><input type="range" min="0" max="100" value="50" id="slider" aria-label="左侧 2.5 画面所占百分比"></figure>
+<footer><span id="hint"></span><span class="spacer"></span><a target="_blank" rel="noopener" id="before">原图　2.5</a><a target="_blank" rel="noopener" id="after">原图　2.6</a></footer>
+<div class="strip" id="items"></div>
+<p class="tag">画面来自两次独立运行。对照展示相同页面或玩法，比分、角色、视角和时间可能不同。服务器与客户端实拍来自同机局域网测试。</p>
+</main><script>
+const sets=[[["home","主菜单"],["join","局域网大厅"],["host","创建房间","create"],["robots","人机对战"],["rules","模式与规则"],["lobby","等待室"],["loading","地图加载"],["team","团队死亡竞赛"],["classic","经典回合竞技"],["personal","个人竞技"],["domination","据点争夺"],["flags","夺旗模式"],["rotation","装备轮换"],["buy","装备补给"],["score","计分板"],["spectate","第一人称观战"],["chase","第三人称观战"],["round","回合结束"],["result","对局结算"],["profile","个人资料"],["settings","游戏设置"]],[["modes","模式选择"],["maps","地图选择"],["servers","发现加密房间"],["client","客户端准备"],["inventory","装备仓库"],["first","第一人称预览"],["heroes","角色选择"],["pause","暂停菜单"],["history","历史战绩"],["keys","按键绑定"],["hudsettings","HUD 设置"],["askquit","退出确认"]]]
+const by=id=>document.getElementById(id)
+let group=0, pos=0
+function split(){by('stage').style.setProperty('--split',by('slider').value+'%')}
+function choose(index){
+ const rows=sets[group]
+ pos=(index+rows.length)%rows.length
+ const [id,title,src]=rows[pos]
+ by('title').textContent=title
+ by('counter').textContent=String(pos+1).padStart(2,'0')+' / '+rows.length
+ by('pages').selectedIndex=pos
+ by('now').src=by('after').href=id+'.jpg'
+ by('now').alt='2.6 '+title
+ if(!group){
+   by('old').src=by('before').href='before/'+(src||id)+'.jpg'
+   by('old').alt='2.5 '+title
+ }
+ for(const key of ['before','old','seam','slider'])by(key).hidden=!!group
+ by('hint').textContent=group?'V2.6　 /　单页实拍':'左 2.5　 /　右 2.6　　拖动分隔线或用方向键调整'
+ Array.from(by('items').children).forEach((n,i)=>n.setAttribute('aria-pressed',String(i===pos)))
+ by('slider').value=50
+ split()
+}
+function section(n){
+ group=n
+ by('compare').setAttribute('aria-pressed',String(!n))
+ by('more').setAttribute('aria-pressed',String(!!n))
+ by('pages').replaceChildren()
+ by('items').replaceChildren()
+ sets[n].forEach(([id,label],i)=>{
+  by('pages').add(new Option(label,id))
+  const b=document.createElement('button'),pic=new Image(),title=document.createElement('span')
+  pic.alt=''
+  pic.loading='lazy'
+  pic.src=id+'.jpg'
+  title.textContent=label
+  b.append(pic,title)
+  b.onclick=()=>{choose(i);by('title').scrollIntoView({block:'start'})}
+  by('items').append(b)
+ })
+ choose(0)
+}
+by('pages').onchange=e=>choose(e.target.selectedIndex)
+by('slider').oninput=split
+by('prev').onclick=()=>choose(pos-1)
+by('next').onclick=()=>choose(pos+1)
+by('compare').onclick=()=>section(0)
+by('more').onclick=()=>section(1)
+document.addEventListener('keydown',e=>{
+ if(['SELECT','INPUT'].includes(e.target.tagName))return
+ if(e.key==='ArrowLeft')choose(pos-1)
+ if(e.key==='ArrowRight')choose(pos+1)
+})
+section(0)
+</script></body></html>

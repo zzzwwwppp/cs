@@ -264,17 +264,6 @@ func host_step(dt,game):
 		if p.hp<=0:continue
 		var i=nearby(p)
 		if i>=0 and not gates[i].open:operate(game,p,i)
-func hud(ui,p):
-	if meta.is_empty():return
-	var loc=p.position
-	var index=5 if loc.y< -1.1 else 3 if loc.z>18 else 4 if loc.z< -18 else 0 if loc.x< -8 else 2 if loc.x>8 else 1
-	ui.rect(29,267,172,28,Color(ui.INK,.84))
-	ui.label(115,287,meta.areas[index],15,ui.MILK,ui.bold,true)
-	var idx=nearby(p)
-	if idx>=0 and p.hp>0 and not p.aim:
-		ui.rect(556,408,168,38,Color(ui.INK,.94))
-		ui.label(640,434,"E    "+("关闭" if gates[idx].open else "开启")+"通道门",17,ui.GOLD,ui.bold,true)
-
 func _process(dt):
 	if not arena or not meta:return
 	clock+=dt

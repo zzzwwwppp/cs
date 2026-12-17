@@ -1,8 +1,21 @@
-# 跃港行动 · Port Shift 2.5
+# 跃港行动 · Port Shift 2.6
 
 Godot 4.6.1 + GDScript 原创局域网第一人称竞技游戏。Windows x64，兼容 OpenGL。运行时无需外网、账号或开发工具。
 
-![07 号工业货场实机全景](preview/v25/0-wide.jpg)
+![跃港行动主菜单](preview/v26/home.jpg)
+
+**[V2.5 和 V2.6 界面对照](preview/v26/index.html)**　解压源码包后双击 `preview/v26/index.html`。拖动分隔线对比 21 组实拍，或打开「更多实拍」查看另外 12 张画面。支持左右方向键、缩略图切页和查看原图。另见 [本次测试报告](TEST_REPORT.md) 和 [实测日志摘录](tests/results26.txt)。
+
+## V2.6 界面
+
+- **选模式与地图**　主菜单点「开始游戏」，依次选择玩法与地图。可随机选图、快速开始离线对战，或继续配置房间与机器人。
+- **展示装备和角色**　仓库内拖动旋转、滚轮缩放，可切灯光、背景、第一人称和检视。星标管理收藏，「存入购买预设」按槽位保存。角色页面确认后保存在本机。联机按实际阵营匹配同序外观，数值保持一致。自选头像仅用于本机档案与主菜单。
+- **对战**　按 B 进入补给，经济对局按房主规则结算，经典回合购买阶段支持退款。装备轮换模式禁止购买。按住 Tab 可点选队员查看当局数据、静音。结算可跳过数字滚动，房主能立即重开或返回房间。
+- **资料和设置**　总览和各模式显示最近 20 场，可点开详情。读取已有战绩时仅补充缺失字段，常用装备从新版开始按持有时间累计。设置有九个分页，提供冲突换键、准星与 HUD 预览、显示变更 12 秒确认和辅助配色。选择「应用」提交修改。
+- **离线启动**　Windows 玩家可直接使用 [快速说明](PLAY.txt)。分发包附引擎声明和中文字体许可证。完整工程在 `game/`，界面主题、动画、图标、字体及页面实现位于 `game/ui/`。
+
+### 原有高清地图
+
 
 **[五张地图的同机位实拍对比和原图](preview/v25/index.html)**　下载源码包并解压后，双击打开 `preview/v25/index.html`，不用启动服务器。可拖动分隔线对比 2.4 和 2.5 的全景、出生视角，或比较低画质与高画质。另有 [六种玩法实拍](GALLERY.md) 和 [性能测试](TEST_REPORT.md)。
 
@@ -18,47 +31,47 @@ Godot 4.6.1 + GDScript 原创局域网第一人称竞技游戏。Windows x64，�
 
 瞄准交互门并按 **E** 开关。门口有人时无法关闭。附近没有门时 E 仍用于拾取。子弹可以击碎表内列出的窗格。由房主判定开关、破碎和通行，机器人接近门时自动开门。雷达下方显示所在分区。
 
-在主菜单点击 **3D 模型展厅**。使用左键拖动、滚轮缩放，切换四名角色、两套手套、15 款装备及角色动作。按 Esc 返回。也可直接用浏览器打开 [同机位实拍对比和完整图册](preview/hd/index.html)，在“检视与开镜”中播放实机序列。
+在「装备仓库」点击 **独立展厅**。使用左键拖动、滚轮缩放，切换四名角色、两套手套、15 款装备及角色动作。按 Esc 返回。也可直接用浏览器打开 [同机位实拍对比和完整图册](preview/hd/index.html)，在“检视与开镜”中播放实机序列。
 
 ## 开始游戏
 
-本机可双击 `build/PortShift-V2.5.exe`。分发 `build/PortShift-V2.5-Win64.zip` 后请先解压。源码工程通过 Godot 导入 `game/project.godot`，完成导入后按 F5。联机需要双方都用 V2.5。
+本机可双击 `build/PortShift-V2.6.exe`。分发 `build/PortShift-V2.6-Win64.zip` 后请先解压。源码工程通过 Godot 导入 `game/project.godot`，完成导入后按 F5。联机需要双方都用 V2.6。
 
-- **一个人玩**。点击「人机对战」，选地图、1～9 名机器人和难度，在「模式与规则」选择玩法，再点「确认并返回」和「开始对战」。9 名机器人对应单人 5v5。原来的「单人练习」保留训练靶。
-- **局域网一起玩**。房主选择「创建房间」，可设置名字、密码、地图和「模式与规则」。房间容量为 2～10 人，包含机器人及观战席。可以限制中途加入、观战及友军伤害。队友在「加入房间」双击自动搜索结果，有密码时先填入口令。也可以填写房主 IPv4。同机测试可用 127.0.0.1。可信专用网络需允许 UDP 27816 对战和 27817 搜索。
+- **一个人玩**。点击「人机对战」，选地图、1～9 名机器人和难度，在「模式与规则」选择玩法，再点「确认并返回」和「开始对战」。9 名机器人对应单人 5v5。原来的「单人训练」保留训练靶。
+- **局域网一起玩**。房主在「局域网大厅」选择「创建房间」，可设置名字、密码、地图和「模式与规则」。房间容量为 2～10 人，包含机器人及观战席。可以限制中途加入、观战及友军伤害。队友在「局域网大厅」双击自动搜索结果，有密码时先填入口令。也可以填写房主 IPv4。同机测试可用 127.0.0.1。可信专用网络需允许 UDP 27816 对战和 27817 搜索。
 - 在大厅选边、投票选图，再由其他真人准备。房主可增减机器人和设置难度。房主开始后，所有客户端确认读图，再进行 3 秒倒计时。有机器人时优先为真人腾出位置，离开后按目标人数补位。
 - 按住 M 看全图，Tab 看本场数据，主菜单「个人资料」看本机分模式战绩。Y 全体聊天，U 队伍聊天，Enter 发送，Esc 取消。C 打开轮盘并标记当前位置。Esc → 玩家管理可静音。V 为可选的队内按住通话，在音频设置里主动开启。中文播报依赖 Windows 已安装的中文系统语音。
 - B 打开补给，1～5 或滚轮切换，Q 切回，G 丢弃，E 拾取，F 检视。右键循环开镜，按住模式用滚轮切倍率。房主可在 Esc 菜单切图重开。
 - [完整操作及经济规则](PLAY.txt) · [装备、道具与地图图册](GALLERY.md) · [更新记录](CHANGELOG.md) · [实测报告](TEST_REPORT.md)
 
-![局域网房间](preview/v24/lobby_1920x1080.png)
+![局域网房间](preview/v26/lobby.jpg)
 
 ## 六种玩法
 
 | 模式 | 默认规则 |
 | --- | --- |
-| [团队竞赛](preview/v24/team_1920x1080.png) | 100 生命，3 秒复活，先到 30 分获胜。可免费选装，也可启用经济和每次复活独立购买窗口。 |
-| [回合竞技](preview/v24/round_1920x1080.png) | 一人一条生命。15 秒购买，120 秒对战，5 秒回合展示。歼灭对方或在超时时依次比较存活人数和存活者总生命值。完全相同算平局，不加分。 |
-| [个人竞技](preview/v24/personal_1920x1080.png) | 全员独立排名，3 秒复活，最高 1.2 秒保护。默认 30 分，可限时。平分时优先阵亡更少者，仍相同按玩家 ID 排序。 |
-| [据点争夺](preview/v24/domination_1920x1080.png) | 在 A、B、C 点独占 3 秒，双方都在时暂停。每个已占点每秒提供 1 分，目标 200 分。 |
-| [夺旗](preview/v24/flags_1920x1080.png) | 携对方旗帜回本方基地得分，先得 3 分。携带者阵亡或离开时掉旗，己方接触可归还，超时 15 秒归位。 |
-| [装备轮换](preview/v24/rotation_1920x1080.png) | 共 15 级，全场共享顺序，可设随机。默认每级 1 分，完成末级即胜。暂时锁定自由选装。 |
+| [团队竞赛](preview/v26/team.jpg) | 100 生命，3 秒复活，先到 30 分获胜。可免费选装，也可启用经济和每次复活独立购买窗口。 |
+| [回合竞技](preview/v26/round.jpg) | 一人一条生命。15 秒购买，120 秒对战，5 秒回合展示。歼灭对方或在超时时依次比较存活人数和存活者总生命值。完全相同算平局，不加分。 |
+| [个人竞技](preview/v26/personal.jpg) | 全员独立排名，3 秒复活，最高 1.2 秒保护。默认 30 分，可限时。平分时优先阵亡更少者，仍相同按玩家 ID 排序。 |
+| [据点争夺](preview/v26/domination.jpg) | 在 A、B、C 点独占 3 秒，双方都在时暂停。每个已占点每秒提供 1 分，目标 200 分。 |
+| [夺旗](preview/v26/flags.jpg) | 携对方旗帜回本方基地得分，先得 3 分。携带者阵亡或离开时掉旗，己方接触可归还，超时 15 秒归位。 |
+| [装备轮换](preview/v26/rotation.jpg) | 共 15 级，全场共享顺序，可设随机。默认每级 1 分，完成末级即胜。暂时锁定自由选装。 |
 
 ### 回合、观战和经济
 
-- 默认先赢 13 回合，完成 12 回合后交换出生区域并重置经济。12 比 12 开启加时后须领先 2 分。若调整胜场目标，换边发生在完成「目标减一」回合后。可在[比赛规则](preview/v24/rules_1920x1080.png)关闭换边或加时。
-- 开战后新进队员等下一回合出场。允许观战时，阵亡后自动切至存活队友，左键下一位、右键上一位，空格切换[第一人称](preview/v24/spectate_1920x1080.png)和[第三人称](preview/v24/chase_1920x1080.png)。观战席不记录个人战绩。
-- 按 B 打开[补给](preview/v24/buy_1920x1080.png)，可快速购买、重复上次、收藏并购买预设、查历史。回合购买期可从最近一笔开始逐笔退款。默认起始 800，上限 16000，胜方 3000 加团队奖励 500，败方 1500，连败每次递增 500，最多递增四次。个人击败加 300。可在「回合经济」修改。
+- 默认先赢 13 回合，完成 12 回合后交换出生区域并重置经济。12 比 12 开启加时后须领先 2 分。若调整胜场目标，换边发生在完成「目标减一」回合后。可在[比赛规则](preview/v26/rules.jpg)关闭换边或加时。
+- 开战后新进队员等下一回合出场。允许观战时，阵亡后自动切至存活队友，左键下一位、右键上一位，空格切换[第一人称](preview/v26/spectate.jpg)和[第三人称](preview/v26/chase.jpg)。观战席不记录个人战绩。
+- 按 B 打开[补给](preview/v26/buy.jpg)，可快速购买、重复上次、收藏并购买预设、查历史。回合购买期可从最近一笔开始逐笔退款。默认起始 800，上限 16000，胜方 3000 加团队奖励 500，败方 1500，连败每次递增 500，最多递增四次。个人击败加 300。可在「回合经济」修改。
 - 房主可暂停和恢复比赛。联机按 Esc 发起重开、换图或换模式投票，30 秒内超过半数真人参赛者投同一项即生效。结算后 12 秒自动回厅。原来的重开、手动回厅和切图仍可用。
-- [详细计分板](preview/v24/score_1920x1080.png)记录有效生命伤害和 12 秒助攻。结算展示 3D MVP、成绩曲线与回合历史。[个人资料](preview/v24/profile_1920x1080.png)按模式保存累计数据和最近 20 场，统计时长只计已结算比赛。
+- [详细计分板](preview/v26/score.jpg)记录有效生命伤害和 12 秒助攻。结算展示 3D MVP、成绩曲线与回合历史。[个人资料](preview/v26/profile.jpg)按模式保存累计数据和最近 20 场，统计时长只计已结算比赛。
 
-![赛后排名](preview/v24/result_1920x1080.png)
+![赛后排名](preview/v26/result.jpg)
 
 ### 设置和连接
 
 设置包含 60～110° FOV、分倍率灵敏度、镜头晃动、准星、画质、帧率上限、窗口或无边框全屏和键位互换。配置和收藏写入 `user://settings.cfg`，个人资料写入 `user://career24.cfg`，兼容保留原有 `user://record.cfg`。房间密码不落盘。
 
-协议为 PS25.1，请让所有玩家一起更新。房主退出后房间关闭，断线重进为新席位。口令只用于准入，语音、文字和对局数据没有端到端加密。请在可信局域网内使用。
+协议为 PS26.1，请让所有玩家一起更新。房主退出后房间关闭，断线重进为新席位。口令只用于准入，语音、文字和对局数据没有端到端加密。请在可信局域网内使用。
 
 ## 工程结构
 
@@ -115,11 +128,14 @@ PowerShell 从项目根目录运行。默认路径对应本机，换机可传 -G
 .\tools\build.ps1 -RebuildModels
 ```
 
-生成或更新预览后再打包。图形测试需要可用的桌面会话。测试期间请关闭其他占用相同端口的房间。
+生成或更新预览后再打包。图形测试需要可用的桌面会话。测试脚本会写入测试战绩、修改设置和截图。以下命令按顺序在项目根目录的新 PowerShell 会话执行，避免两个房主占用相同端口。
 
 ```powershell
 $godot = 'D:\godot\Godot_v4.6.1-stable_win64_console.exe'
 $python = 'D:\blende\5.3\python\bin\python.exe'
+$env:APPDATA = Join-Path $PWD '.work\qa26'
+$env:LOCALAPPDATA = $env:APPDATA
+New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
 & $godot --headless --path game --import
 & $godot --headless --path game --script res://tests/sites24.gd
 & $godot --path game --windowed --resolution 1920x1080 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://tests/maps25.gd -- all cards
@@ -131,14 +147,18 @@ $python = 'D:\blende\5.3\python\bin\python.exe'
 & $python tests/lan.py $godot --full
 & $python tests/room23.py $godot
 & $python tests/room23.py $godot --voice
-& $godot --headless --path game --script res://tests/soak24.gd
-& $godot --path game --windowed --resolution 1920x1080 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://tests/capture24.gd -- menu
-& $godot --path game --windowed --resolution 1920x1080 --audio-driver Dummy --disable-vsync --script res://tests/capture24.gd -- bench
-.\tests\release25.ps1
+& $godot --headless --path game --fixed-fps 60 --script res://tests/layout26.gd
+& $godot --headless --path game --script res://tests/soak26.gd
+& $godot --path game --windowed --resolution 1920x1080 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://tests/layout26.gd
+& $godot --path game --windowed --resolution 1920x1080 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://tests/capture26.gd -- all
+& $godot --path game --windowed --resolution 1920x1080 --audio-driver Dummy --disable-vsync --script res://tests/bench26.gd
+.\tests\release26.ps1
 & $python tools/package.py
-& $python tests/package25.py --source
+& $python tests/package26.py --source
 ```
 
 `check24.py` 使用单独的测试存档，验证脚本退出码和完成标记。其余直接启动的脚本可能写入本机测试战绩，可先在独立 PowerShell 会话把 `$env:APPDATA` 和 `$env:LOCALAPPDATA` 设置为项目内的 .work 下的临时目录。读图需要已导入的工程。稳定性脚本用真实时间运行 1810 秒。成品自检由 `-- --offline-check` 显式触发，在不改比分的情况下跑完一场 9 BOT 对局、核对重开、五图材质与 HDR 资源后退出，不写入个人战绩。
 
 独立的 `game/tests/navigation25.gd` 可从碰撞数据重新烘焙 `game/navigation`。应在导入后运行，再重新导入。正常构建无需重建美术或烘焙导航。
+
+`game/tests/baseline26.gd` 用于在 V2.5 基线采集改版前的画面，有已存在文件保护。刷新局域网实拍时，另开一个独立测试进程运行 `--headless --script res://tests/advertise26.gd`，再用上述 capture26 命令把 `all` 换成 `lan`。两个进程使用不同的测试存档。重新渲染透明装备图请用图形模式执行 `--script res://tests/icons.gd -- ui26` 并重新导入。无需重建模型。
