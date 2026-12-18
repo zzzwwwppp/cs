@@ -66,7 +66,6 @@ func run():
 	g=load("res://main.tscn").instantiate()
 	root.add_child(g)
 	g.options.speech=0
-	g.options.voice=0
 	g.options.fov=76
 	g.options.quality=2
 	g.start_host(true)

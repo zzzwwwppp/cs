@@ -19,6 +19,7 @@ func boot() -> void:
 	game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	game.nickname = role
+	game.ui.nick_box.text=role
 	if role=="host":
 		game.start_host(false)
 		check(game.active,"room creation")
@@ -49,6 +50,7 @@ func _physics_process(_dt: float) -> bool:
 		stop("timeout %d %s %s %d"%[mode,game.ui.page,str(game.score),game.players.size()])
 		return false
 	if not game.active:
+		if role=="host" and mode==9:stop()
 		if role=="client" and mode==5:
 			check(game.ui.page=="home","host left")
 			stop()
@@ -126,8 +128,10 @@ func host(now: int) -> void:
 				mode=8
 		8:
 			if now-at>1200:
-				game.leave()
-				stop()
+				mode=9
+				game.close_room()
+		9:
+			if not game.active:stop()
 
 func client(now: int) -> void:
 	match mode:
@@ -138,12 +142,12 @@ func client(now: int) -> void:
 			if game.score[1]==0:
 				game.tap=true
 			else:
-				check(game.me.kills==1 and game.me.ammo[0]<24,"authoritative KO and ammo")
+				check(game.me.kills==1 and game.me.ammo[game.DB.MX4]<game.DB.item(game.DB.MX4).capacity,"authoritative KO and ammo")
 				game.action(30)
 				mode=2
 		2:
 			if game.score[0]==29:
-				check(game.me.ammo[0]==24 and game.players.size()==2,"reload and roster")
+				check(game.me.ammo[game.DB.MX4]==game.DB.item(game.DB.MX4).capacity and game.players.size()==2,"reload and roster")
 				check(game.ui.feedback.confirmations==game.contest.stats.row(game.me).hits and game.ui.feedback.confirmations>0 and not game.ui.feedback.numbers,"dedup delayed feedback")
 				game.action(102)
 				game.me.position.x=1.0

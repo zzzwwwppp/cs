@@ -37,7 +37,7 @@ func run():
 	g._unhandled_input(event)
 	check(absf(p.rotation.y-3*turn)<.00001 and turn<0,"4x coefficients")
 	for i in 100:
-		p.set_tool(i%15)
+		p.set_tool(g.DB.GUNS[i%g.DB.GUNS.size()])
 		g.aim_input(true)
 		p.animate(.0167)
 		g.aim_input(true)

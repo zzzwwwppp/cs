@@ -16,7 +16,7 @@ func run():
 	var mode=c.mode
 	verify(p.cash==800 and s.phase=="buy" and s.time==15. and not c.fighting(),"freeze")
 	g.action(104)
-	verify(p.cash==50 and p.slot==4,"buy")
+	verify(p.cash==70 and p.slot==4,"buy")
 	g.action(40)
 	verify(p.cash==800 and p.slot==3,"refund")
 	g.action(100)
@@ -46,7 +46,7 @@ func run():
 		if q.hp>0:g.damage(blue[0],q,110)
 	verify(s.phase=="break" and g.score==[0,1] and s.time==5. and p.cash==2300 and blue[0].cash>3800,"round payout")
 	mode.tick(5.1)
-	verify(g.players.values().all(func(q):return q.slot<15),"bots ready after rebuy")
+	verify(g.players.values().all(func(q):return q.spec.firearm()),"bots ready after rebuy")
 	verify(s.round==2 and p.hp==100 and p.camera.current and c.watch.camera==null and p.aim==0,"restored")
 	mode.tick(16.)
 	blue[0].hp=99
@@ -70,13 +70,12 @@ func run():
 	mode.tick(6.)
 	verify(g.victor==1 and g.score==[12,14],"final")
 	g.leave()
-	g.economy=true
 	g.start_host(true)
 	g.buy_left=0
 	g.me.hp=0
 	g._tick_status(g.me,.1)
-	g.action(100)
-	verify(g.me.slot==0 and g.me.buy_window>0,"per-life rebuy")
+	g.action(100+g.DB.K45)
+	verify(g.me.slot==g.DB.K45 and not g.economy,"free rebuy on respawn")
 	g.leave()
 	g.queue_free()
 	for n in 5:await process_frame

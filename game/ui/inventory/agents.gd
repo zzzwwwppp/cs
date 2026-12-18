@@ -13,15 +13,21 @@ func build():
 		if i==data.actor:ico("check",237,15,21,C.green)
 		layer=self
 	stage(Rect2(339,54,502,648))
-	view.person(number,data.gun)
+	view.person(number,data.session.get("blade",data.knife))
 	btn("zoom","局部放大",544,642,132,41,zoom,0,"camera")
 	panel(840,196,386,391,C.panel,C.line)
 	txt(("蓝队    /    海防组" if number<2 else "红队    /    机动组"),868,221,310,37,17,C.cyan if number<2 else Color("ff9090"))
 	txt(Actor.LABELS[number],867,261,308,73,43,C.white,0,true)
 	line(868,349,42,3,C.orange)
 	txt(HISTORY[number],868,370,346,89,17,C.white)
-	txt("换队时匹配对方阵营的同序外观。\n所有角色拥有相同的对战属性。",868,489,331,76,16,C.muted)
+	txt("近战外观    /    全部免费",867,466,330,25,14,C.cyan)
+	for i in Gear.KNIVES.size():
+		var id=Gear.KNIVES[i]
+		btn("blade"+str(i),Gear.item(id).title,855+119*i,507,113,47,pick_blade.bind(id),3 if id==data.session.get("blade",data.knife) else 0,"",14)
 	btn("confirm","确认选择",840,611,386,66,confirm,1,"check",20)
+func pick_blade(id):
+	data.session.blade=id
+	redraw()
 func zoom():
 	view.target=.5 if view.target>.7 else 1.
 	controls.zoom.text="全身展示" if view.target<1 else "局部放大"
@@ -30,10 +36,13 @@ func select(i):
 	redraw()
 func confirm():
 	data.actor=number
+	data.knife=data.session.get("blade",data.knife)
 	data.save()
 	data.session.erase("agent")
+	data.session.erase("blade")
 	u.previous()
 	u.notice("已选择  "+Actor.LABELS[number])
 func on_back():
 	data.session.erase("agent")
+	data.session.erase("blade")
 	return false

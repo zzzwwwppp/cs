@@ -1,6 +1,6 @@
 extends Node
 const PORT=27817
-const PROTOCOL="PS27.1"
+const PROTOCOL="PS28.1"
 var game
 var title="跃港行动"
 var password=""
@@ -57,15 +57,17 @@ func auth(id:int,data:PackedByteArray):
 	if game.server:
 		if not challenges.has(id):return
 		var reply="OK"
-		if s.get_slice("|",0)!=PROTOCOL:reply="网络版本不一致，请使用 V2.7"
-		elif enabled and (game.victor>=0 and phase!="room" or (phase!="room" and not game.contest.cfg.join) or game.squad.human_count()>=game.contest.cfg.cap):reply="房间已满或当前阶段禁止加入"
+		var resume=game.link.recognize(id,challenges[id],s.get_slice("|",2))
+		if s.get_slice("|",0)!=PROTOCOL:reply="网络版本不一致，请使用 V2.8"
+		elif enabled and (game.victor>=0 and phase!="room" or (phase!="room" and not game.contest.cfg.join and not resume) or game.squad.human_count()>=game.contest.cfg.cap):reply="房间已满或当前阶段禁止加入"
+		elif s.get_slice("|",2) and not resume:reply="重连已过期或原连接尚未断开"
 		elif s.get_slice("|",1)!=(challenges[id]+password).sha256_text():reply="房间密码错误"
 		challenges.erase(id)
 		multiplayer.send_auth(id,reply.to_utf8_buffer())
 		if reply=="OK":multiplayer.complete_auth(id)
 	elif id==1:
 		if s.begins_with("C"):
-			multiplayer.send_auth(1,(protocol+"|"+(s.substr(1)+password).sha256_text()).to_utf8_buffer())
+			multiplayer.send_auth(1,(protocol+"|"+(s.substr(1)+password).sha256_text()+"|"+game.link.proof(s.substr(1))).to_utf8_buffer())
 		elif s=="OK":
 			multiplayer.complete_auth(1)
 		else:reject.call_deferred(s.left(30))
@@ -73,7 +75,8 @@ func auth(id:int,data:PackedByteArray):
 func reject(message):
 	if game.waiting>0:
 		last_error=message
-		game.leave(message)
+		if game.link.deadline:game.link.retry(game)
+		else:game.leave(message)
 
 func close_socket():
 	if socket:socket.close()
@@ -212,9 +215,9 @@ func status(label:String,state:String,flags:Dictionary,ballot:Dictionary,sides:D
 		game.ui.open("room")
 
 
-func joined(id):
+func joined(id,ready=false):
 	if not enabled:return
-	ready_list[id]=false
+	ready_list[id]=ready
 	publish()
 	if phase=="loading":prepare.rpc_id(id,target,nonce)
 
@@ -263,6 +266,7 @@ func accept_event(id,cmd,value):
 		"vote":
 			if value in range(5):votes[id]=value
 		"side":
+			if game.contest.cfg.party==2:value=0
 			if value not in [0,1]:return
 			var player=game.players[id]
 			if player.team==value and not game.contest.observers.has(id):return
@@ -272,13 +276,16 @@ func accept_event(id,cmd,value):
 				if p.team==value and not game.contest.observers.has(p.uid):
 					count+=1
 					if p.uid<0:replacement=p
-			if count>=5 and not replacement:return
+			if count>=5 and not replacement and game.contest.cfg.party!=2:return
 			game.contest.observers.erase(id)
 			if replacement and (player.team!=value or count>=5):replacement.change_side(1-value)
 			player.change_side(value)
 	publish()
 
 func balance():
+	if game.contest.cfg.party==2:
+		for p in game.players.values():p.change_side(int(p.uid<0))
+		return
 	var roster=[[],[]]
 	for p in game.players.values():
 		if not game.contest.observers.has(p.uid):roster[p.team].append(p)
@@ -305,6 +312,9 @@ func expel():
 func begin(level:=-1):
 	if not game.server or phase=="loading":return
 	if phase=="room":
+		if game.contest.cfg.party!=0 and game.players.size()-game.contest.observers.size()<2:
+			game.ui.notice("等待对手或添加机器人")
+			return
 		if game.players.size()-game.contest.observers.size()<1 or (game.contest.cfg.kind and game.players.size()-game.contest.observers.size()<2):
 			game.ui.notice("至少需要两名参赛者，可加入机器人")
 			return
@@ -389,6 +399,7 @@ func _process(dt):
 		lobby_tick-=dt
 		if lobby_tick<=0:
 			lobby_tick=2.
+			game.link.expire()
 			publish()
 	if not poll.is_empty() and game.server:
 		poll_time-=dt
@@ -424,3 +435,20 @@ func pause_match():
 	game.tap=false
 	game.jump=false
 	game.contest.share()
+func shuffle_teams(humans_only=false):
+	if not game.server or phase!="room":return
+	var people=[]
+	for p in game.players.values():
+		if game.contest.observers.has(p.uid) or humans_only and p.uid<0:continue
+		people.append(p)
+	if game.contest.cfg.party==2:game.contest.cfg.party=0
+	people.shuffle()
+	var counts=[0,0]
+	for p in game.players.values():
+		if p not in people:counts[p.team]+=1
+	for p in people:
+		var side=randi()%2 if counts[0]==counts[1] else int(counts[0]>counts[1])
+		p.change_side(side)
+		counts[side]+=1
+	publish()
+	game.ui.notice("已随机分队")

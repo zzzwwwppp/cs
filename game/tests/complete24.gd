@@ -16,7 +16,7 @@ func run():
 			await physics_frame
 			if i==1 and not armored and n%120==0:
 				for p in g.players.values():
-					if p.uid<0 and p.armor>0 and p.slot<15:armored=true
+					if p.uid<0 and p.armor>0 and p.spec.firearm():armored=true
 			if g.victor>=0:break
 		var score=c.ranked()[0].kills if c.personal() else g.score.max()
 		var ok=score>=c.cfg.goal() and g.ui.page=="end" and g.players.size()==10 and (i!=1 or armored)

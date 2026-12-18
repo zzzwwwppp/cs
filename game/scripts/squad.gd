@@ -26,6 +26,7 @@ func human_count()->int:
 	return game.players.size()-brains.size()
 
 func balance()->int:
+	if game.contest.cfg.party==2:return 1
 	var count=[0,0]
 	for p in game.players.values():
 		if not game.contest.observers.has(p.uid):count[p.team]+=1
@@ -50,7 +51,7 @@ func resize(count:int):
 
 func fill():
 	if not game.server:return
-	var need=maxi(human_count(),desired)
+	var need=mini(game.contest.cfg.cap,maxi(human_count(),desired))
 	while game.players.size()>need and brains.size():remove_one(1-balance())
 	while game.players.size()<need:
 		var team=balance()
@@ -101,8 +102,8 @@ func visible_enemy(p,q)->bool:
 	if d.length_squared()>1764. or p.look_direction().dot(d.normalized())<.43:return false
 	for key in game.field.entries:
 		var cloud=game.field.entries[key]
-		if cloud.phase==1 and cloud.id==16:
-			if Geometry3D.get_closest_point_to_segment(cloud.pos,a,target).distance_to(cloud.pos)<game.DB.item(16).radius:return false
+		if cloud.phase==1 and cloud.id==game.DB.SMOKE:
+			if Geometry3D.get_closest_point_to_segment(cloud.pos,a,target).distance_to(cloud.pos)<game.DB.item(game.DB.SMOKE).radius:return false
 	var query=PhysicsRayQueryParameters3D.create(a,target,3,[p.get_rid()])
 	return game.get_world_3d().direct_space_state.intersect_ray(query).get("collider")==q
 
@@ -125,7 +126,7 @@ func observe(p,b):
 	b.focus=choice.position+Vector3.UP*(.91 if choice.duck else 1.28)
 	b.memory=1.4
 	b.error=Vector2(rng.randfn(),rng.randfn())*[.064,.038,.023,.013][level]
-	if game.contest.cfg.kind not in [3,4] and nearest>65. and b.goal.distance_squared_to(choice.position)>7.:
+	if (p.spec.melee() or game.contest.cfg.kind not in [3,4] and nearest>65.) and b.goal.distance_squared_to(choice.position)>7.:
 		walk_to(p,b,choice.position)
 
 func tick(dt):
@@ -149,12 +150,17 @@ func tick(dt):
 			b.last=p.position
 			b.stuck=0.
 			b.check=.75
-			if not route_test:patrol(p,b)
-		if game.contest.cfg.kind==1 and p.cooldown<=0 and p.pack[4]==20 and p.ammo[20]>0 and p.armor==0:
-			if p.slot!=20:game._equip(p,20)
-			else:
-				game._fire(p)
-				game._equip(p,p.preferred)
+			if not route_test:
+				patrol(p,b)
+				var cfg=game.contest.cfg
+				if not cfg.kind in [1,5] and not cfg.loadout:
+					var id=game.DB.GUNS[posmod(-p.uid+p.deaths,game.DB.GUNS.size())]
+					if game.contest.bank.allowed(p,id):
+						p.pack[game.DB.item(id).pocket]=id
+						p.preferred=id
+						p.set_tool(id)
+					if posmod(key,3)==0 and not game.DB.count(p):game._equip(p,100+game.DB.THROWS[posmod(-key+p.deaths,game.DB.THROWS.size())])
+				b.toss=0.
 		b.scan-=dt
 		b.fire_in-=dt
 		b.blind-=dt
@@ -177,14 +183,20 @@ func tick(dt):
 		var look=move
 		if b.memory>0 and not route_test:
 			look=p.eye().direction_to(b.focus)
-			if goal==null and b.seen and p.eye().distance_to(b.focus)<8.:
+			if p.spec.melee() and b.seen:move=Vector3(look.x,0,look.z).normalized()
+			if (goal==null or p.spec.melee()) and b.seen and p.eye().distance_to(b.focus)<(1.5 if p.spec.melee() else 8.):
 				move=Vector3.ZERO
 		var turn=[2.65,3.6,4.9,6.2][level]*dt
 		var angle=atan2(-look.x,-look.z)+b.error.x if look.length_squared()>.01 else p.rotation.y
 		p.rotation.y=rotate_toward(p.rotation.y,angle,turn)
 		p.pitch=move_toward(p.pitch,clampf(asin(clampf(look.y,-1.,1.))+b.error.y,-1.4,1.4),turn)
 		if b.seen and b.fire_in<=0 and b.blind<=0 and p.look_direction().dot(look)>.986:
-			if game.victor<0:game._fire(p)
+			var distance=p.eye().distance_to(b.focus)
+			if game.victor<0 and (not p.spec.melee() or distance<p.spec.distance):
+				if not b.toss and p.spec.firearm() and game.DB.count(p) and distance>7. and distance<14.:
+					game._equip(p,game.DB.next_throw(p))
+					b.toss=1.
+				else:game._fire(p,p.spec.melee() and rng.randf()<.3)
 		b.check-=dt
 		if b.check<=0:
 			b.check=.65
@@ -203,11 +215,12 @@ func tick(dt):
 		if game.contest.cfg.kind==4:
 			var carrying=game.contest.state.flags[1-p.team].carrier==p.uid
 			if carrying or not b.seen or posmod(key,3)!=0:pace=8.5
+		pace*=p.spec.speed
 		if b.blind>0:pace=1.3
 		var prev=p.position
 		p.velocity.x=move_toward(p.velocity.x,move.x*pace,48.*dt)
 		p.velocity.z=move_toward(p.velocity.z,move.z*pace,48.*dt)
-		p.velocity.y=-.5 if p.is_on_floor() else p.velocity.y-22*dt
+		p.velocity.y=-.5 if p.is_on_floor() else p.velocity.y-(12 if game.contest.cfg.low_gravity else 22)*dt
 		p.move_and_slide()
 		p.speed=Vector2(p.position.x-prev.x,p.position.z-prev.z).length()/dt if p.is_on_floor() else 0.
 		if p.position.y< -4.2:

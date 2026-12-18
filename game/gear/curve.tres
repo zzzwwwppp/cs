@@ -1,0 +1,33 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 11
+code = "curve"
+title = "弧形短刀"
+category = 7
+kind = 5
+pocket = 2
+capacity = 0
+reserve = 0
+power = 41
+interval = 0.42
+load_time = 1
+price = 0
+optics = PackedInt32Array()
+reach = 0.34
+distance = 2.15
+radius = 0
+duration = 0
+motion = 1
+speed = 1.14
+spread = 0
+recovery = 0.698
+switch_time = 0.23
+automatic = false
+team = -1
+accent = Color(0.92, 0.79, 0.58, 1)
+icon = "res://icons/curve.png"
+asset = "res://assets/hd/equipment/curve"

@@ -33,26 +33,16 @@ func draw(u):
 	u.rect(304,215,671,1,C.line)
 	u.label(308,249,"受击分布",17,C.muted,u.bold)
 	Anatomy.paint(u,Vector2(285,270),.97,r.regions)
-	var lines=[]
-	for i in 15:
-		if r.regions[i]:lines.append([Anatomy.Z.NAMES[i],r.regions[i]])
-	if r.area:lines.append(["范围",r.area])
-	lines.sort_custom(func(a,b):return a[1]>b[1])
-	u.label(448,249,"含防护",14,C.muted,u.font)
-	for i in lines.size():
-		var x=443+89*(i/8)
-		var y=281+29*(i%8)
-		u.label(x,y,lines[i][0],13,C.muted,u.bold)
-		u.label(x+49,y,str(lines[i][1]),15,C.orange,u.bold)
+	u.label(461,326,"本次命中",15,C.muted,u.bold)
+	u.label(461,367,Anatomy.Z.name_of(r.zone),20,C.orange,u.bold)
 	u.rect(626,234,1,230,C.line)
 	for i in 2:
 		var x=657+168*i
 		u.label(x,252,["受到伤害","造成伤害"][i],16,C.muted,u.bold)
 		u.label(x,302,str([r.taken,r.given][i]),39,[C.red,C.white][i],u.display)
-		u.label(x+75,300,"%d 次"%[r.received,r.sent][i],15,C.muted,u.bold)
 		u.label(x,353,["护甲吸收","头盔吸收"][i],15,C.muted,u.bold)
 		u.label(x,387,str([r.armor,r.helmet][i]),25,C.cyan,u.display)
-	u.label(657,433,"对方剩余生命    "+(str(r.remaining) if r.remaining>=0 else "竞技保密"),16,C.white,u.bold)
+	u.label(657,433,"本次交战    /    防护合计  %d"%(r.armor+r.helmet),16,C.white,u.bold)
 	u.rect(657,462,318,1,C.line)
 	var timer="等待回合" if g.contest.cfg.kind==1 else "%.1f 秒复活"%g.me.respawn
 	u.label(657,521,timer,16,C.orange,u.bold)

@@ -4,18 +4,16 @@ var ctx
 var game
 var receipts={}
 var losses=[0,0]
-var history=[]
 var latest=[]
-var favorite=[]
+const Armor=preload("res://scripts/equipment/armor_manager.gd")
+const DB=preload("res://scripts/catalog.gd")
 func setup(c):
 	ctx=c
 	game=c.game
-	favorite=game.cfg.get_value("market","favorite",[])
+	latest=DB.restore(game.cfg.get_value("gear28","last",game.cfg.get_value("market","favorite",[])))
 func reset():
 	receipts.clear()
 	losses=[0,0]
-	history.clear()
-	latest.clear()
 func left(p):
 	if ctx.cfg.kind==1:return ctx.state.time if ctx.state.phase=="buy" else 0.
 	if p.buy_window>=0 and ctx.cfg.each_life:return p.buy_window
@@ -31,27 +29,51 @@ func payout(winner):
 		grant(p,c.win+c.objective if p.team==winner else c.loss+mini(4,losses[p.team])*c.extra)
 		game.supply(p)
 	losses[1-winner]+=1
+func price(p,id):
+	if not game.economy or ctx.cfg.infinite_cash:return 0
+	return Armor.cost(p,id) if id in DB.GUARDS else DB.item(id).price
+func allowed(p,id):
+	if not DB.valid(id) or id in DB.KNIVES or ctx.cfg.kind==5:return false
+	var e=DB.item(id)
+	var c=ctx.cfg
+	if e.passive():return not c.no_guard
+	if c.loadout==1:return false
+	if c.loadout==2 and e.pocket!=1:return false
+	if c.loadout in [3,4]:return false
+	return not c.restrict_team or e.team in [-1,p.team]
+func deny(p,message):
+	game.supply(p,message)
+	return false
 func buy(p,id):
-	var item=game.DB.item(id)
-	if game.economy:
-		if left(p)<=0:
-			game.supply(p,"购买时间已结束")
-			return false
-		if p.pack[item.pocket]==id and p.ammo[id]>=item.capacity:
-			game.supply(p,"已持有，数量已满")
-			return false
-		if p.cash<item.price:
-			game.supply(p,"余额不足")
-			return false
-		if ctx.cfg.kind==1:
-			if not receipts.has(p.uid):receipts[p.uid]=[]
-			var stack=receipts[p.uid]
-			if stack.size()>=32:return false
-			stack.append([p.life,p.pack.duplicate(),p.ammo.duplicate(),p.cash,p.preferred,p.slot])
-		p.cash-=item.price
-	p.pack[item.pocket]=id
-	p.ammo[id]=item.capacity
-	if item.pocket==0:p.preferred=id
+	if not game.server or not allowed(p,id):return deny(p,"当前规则不可购买")
+	var item=DB.item(id)
+	var passive=item.passive()
+	if (game.economy or ctx.cfg.kind==1) and left(p)<=0:return deny(p,"购买时间已结束")
+	if passive:
+		if Armor.cost(p,id)==0:return deny(p,"防护耐久已满")
+	elif id in DB.THROWS:
+		if DB.count(p)>=DB.BAG_LIMIT or p.ammo[id]>=item.capacity:return deny(p,"投掷道具已满")
+	elif id in p.pack:return deny(p,"已持有该装备")
+	var bill=price(p,id)
+	if p.cash<bill:return deny(p,"余额不足")
+	if ctx.cfg.kind==1:
+		if not receipts.has(p.uid):receipts[p.uid]=[]
+		var stack=receipts[p.uid]
+		if stack.size()>=32:return deny(p,"本轮交易次数已满")
+		stack.append([p.life,p.pack.duplicate(),p.ammo.duplicate(),p.cash,p.preferred,p.slot,p.spares.duplicate(),p.armor,p.helmet])
+	p.cash-=bill
+	if passive:Armor.wear(p,id)
+	elif id in DB.THROWS:
+		p.ammo[id]+=1
+		if p.pack[3]<0:p.pack[3]=id
+	else:
+		var old=p.pack[item.pocket]
+		# During a refund window the old weapon stays in the receipt, never on the ground.
+		if old>=0 and ctx.cfg.kind!=1:game.field.drop(p,old)
+		p.pack[item.pocket]=id
+		p.ammo[id]=item.capacity
+		p.spares[id]=item.reserve
+		p.preferred=id
 	return true
 func refund(p):
 	var stack=receipts.get(p.uid,[])
@@ -63,56 +85,39 @@ func refund(p):
 	p.ammo=old[2]
 	p.cash=old[3]
 	p.preferred=old[4]
+	p.spares=old[6]
+	p.armor=old[7]
+	p.helmet=old[8]
 	p.set_tool(old[5])
 	game.supply(p,"已退款","refund")
-func local_event(cue,pack):
-	if cue not in ["buy","refund"]:return
-	latest=pack.duplicate()
-	var names=PackedStringArray()
-	for id in latest:
-		if id>=0 and id!=22:names.append(game.DB.item(id).title)
-	history.push_front(("撤销  " if cue=="refund" else "购入  ")+" / ".join(names))
-	if history.size()>8:history.pop_back()
+func local_event(cue,_pack):
+	if cue not in ["buy","refund"] or not game.me:return
+	var p=game.me
+	var saved=[]
+	latest.clear()
+	for id in DB.selectables(p):
+		if id not in DB.KNIVES:latest.append(id)
+	if p.armor:latest.append(DB.VEST)
+	if p.helmet:latest.append(DB.HELMET)
+	for id in latest:saved.append(DB.item(id).code)
+	game.cfg.set_value("gear28","last",saved)
+	game.cfg.save("user://settings.cfg")
 func recommend(p):
-	if not game.economy:return [0,3,16,20]
-	for group in [[9,16,20],[0,20],[1,16],[4],[5],[20],[16],[19]]:
-		var cost=0
-		for id in group:
-			if id not in p.pack:cost+=game.DB.item(id).price
-		if cost>0 and cost<=p.cash:return group
-	return []
+	var left_cash=p.cash
+	var group=[]
+	var want=DB.AR47 if p.team==0 else DB.MX4
+	for id in [DB.VEST,want,DB.V9,DB.HELMET,DB.SMOKE,DB.FLASH]:
+		if not allowed(p,id) or DB.held(p,id):continue
+		if id in DB.GUARDS and not Armor.cost(p,id):continue
+		if DB.item(id).pocket==0 and (p.pack[0]>=0 or want in group):continue
+		var amount=price(p,id)
+		if left_cash>=amount:
+			group.append(id)
+			left_cash-=amount
+	return group
 func quick(action):
-	var p=game.me
-	if action=="savekit":
-		favorite=p.pack.duplicate()
-		game.cfg.set_value("market","favorite",favorite)
-		game.cfg.save("user://settings.cfg")
-		game.ui.notice("已保存个人预设")
-		return
-	if action=="undo":
-		game.action(40)
-		return
-	var group=latest if action=="repeat" else favorite if action=="preset" else recommend(p)
-	var count=0
-	for id in group.duplicate():
-		if id>=0 and id<24 and id!=22 and id not in p.pack:
-			count+=1
-			game.action(100+id)
-	if not count:game.ui.notice("没有需要补购的装备")
-func draw(ui):
-	var p=game.me
-	var span=ctx.cfg.buy if ctx.cfg.kind==1 else game.buy_seconds
-	ui.rect(79,575,1121,5,ui.LINE)
-	ui.rect(79,575,1121*clampf(left(p)/maxf(1.,span),0,1) if game.economy else 1121,5,ui.MINT)
-	var rec=recommend(p)
-	var tips=PackedStringArray()
-	for id in rec:tips.append(game.DB.item(id).title)
-	ui.label(82,608,"推荐   "+(" / ".join(tips) if tips else "暂无可补购项"),15,ui.MINT,ui.bold,false,438)
-	if history:ui.label(592,608,history[0],15,ui.MUTED,ui.font,false,592)
-	for i in 6:
-		var cmd=["recommend","repeat","savekit","preset","undo","ledger"][i]
-		ui.button(cmd,["快速购买","重复上次","收藏配置","购买预设","撤销购买","购买历史"][i],78+i*188,649,176,39,i==0)
-	if ui.ledger:
-		ui.rect(682,149,518,416,ui.INK)
-		ui.label(706,192,"购买记录   /   最近 8 次",21,ui.GOLD,ui.bold)
-		for i in history.size():ui.label(706,238+38*i,history[i],17,ui.MILK,ui.font,false,465)
+	if action=="undo":game.action(40);return
+	var group=latest.duplicate() if action=="repeat" else recommend(game.me)
+	if group.is_empty():game.ui.notice("没有需要补购的装备")
+	for id in group:
+		if not DB.held(game.me,id):game.action(100+id)

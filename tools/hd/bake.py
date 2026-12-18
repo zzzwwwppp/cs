@@ -18,6 +18,9 @@ styles=[
  ('75332c','f58245'),('b2b8b2','238f9b'),('3e484b','6e87c6'),('94aeba','397199'),
  ('766452','d69641'),('63312c','f46942'),('424c44','d2a752')]
 names=list(actors)+['p%02d'%j for j in range(15)]
+modern=["ar47","v9","ax90","p9","h50","k45","mx4","s56","sg12","tanto","fold","curve"]
+names+=modern
+styles+=[["3d444a","8e603a"],["444c4d","929876"],["484843","a78961"],["343940","666c73"],["86888a","816343"],["4b514b","929a84"],["585a4b","a99d7c"],["5a564d","86775e"],["3b3e42","784c34"],["444a50","546149"],["6c6b5f","ad7f44"],["47484a","854841"]]
 def png(path,img):
     img=np.ascontiguousarray(img,dtype=np.uint8)
     h,w,c=img.shape
@@ -40,6 +43,11 @@ def bake(key):
     # thread, smoked glass, carbon, leather, outer shell, tabs, knits, edge, ink, badge.
     palette=[main,sub,'363f48',accent,'212329','818a8f','cec6ab','183142','252b31',
              sub if key in ('black','umber') else '393838',trim,accent,main,'a9b0b2','11161c','e6e8da']
+    if key in modern:
+        palette[9]=accent
+        palette[6]='5a5949'
+        palette[13]='c1c0b9'
+        palette[7]='193439'
     relief=np.load(art/'relief.npz')
     maps=np.empty((4,2048,2048,3),dtype=np.uint8)
     size=1024
@@ -63,7 +71,7 @@ def bake(key):
         tint=np.frombuffer(bytes.fromhex(hexval),dtype='uint8').astype('f')
         dust=rng.standard_normal(x.shape,dtype='f')
         brushed=rng.standard_normal((size,1),dtype='f')
-        cloth=fabric and m in (0,1,6,10,12)
+        cloth=(fabric and m in (0,1,6,10,12)) or (key in modern and m==6)
         metal=m in (5,13) or (not fabric and m in (0,2,3,10,11))
         leath=m==9 and key!='umber'
         spec=.53 if metal else (.72 if cloth else .62)
@@ -80,6 +88,12 @@ def bake(key):
         elif m==4:
             grip=np.maximum(0,np.sin((x+y)*twopi*33)*np.sin((x-y)*twopi*33))
             height+=grip*.88;signal+=grip*12
+        elif key in modern and m==9:
+            wood=np.sin((y+noise*.012+cloud*.003)*twopi*44)
+            knots=np.sin((y+x*.045+grain*.001+cloud*.009)*twopi*11)
+            signal+=wood*9+knots*11+brushed*6
+            height+=wood*.15+knots*.11
+            spec=.52
         elif leath:
             pebble=np.tanh(grain*2+cloud*.52)
             height+=pebble*.38

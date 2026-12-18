@@ -44,13 +44,13 @@ func run() -> void:
 	for i in 4:
 		click()
 		await frames(11)
-	check(game.score==[1,0] and p.ammo[0]==20,"four taps defeat practice target")
+	check(game.score==[1,0] and p.ammo[p.slot]==p.spec.capacity-4,"four taps defeat practice target")
 	key(KEY_R,true)
 	key(KEY_R,false)
 	await frames(4)
 	check(p.reload_left>0,"reload started")
-	await frames(95)
-	check(p.ammo[0]==24,"reload complete")
+	await frames(150)
+	check(p.ammo[p.slot]==p.spec.capacity,"reload complete")
 	for k in [KEY_2, KEY_3, KEY_1]:
 		key(k,true)
 		key(k,false)

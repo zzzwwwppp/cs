@@ -18,6 +18,7 @@ func boot() -> void:
 	if role=="host":
 		game.ui.do_action("host")
 		game.ui.title_box.text=role
+		game.ui.setup.bots=0
 		game.ui.do_action("create")
 		if game.active:
 			print("HOST_READY")

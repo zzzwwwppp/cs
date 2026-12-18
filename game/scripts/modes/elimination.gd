@@ -2,7 +2,7 @@ extends "res://scripts/modes/mode_base.gd"
 var initial={}
 var last_half=false
 func start():
-	game.economy=true
+	game.economy=not cfg.free
 	if cfg.warmup>0:
 		s.phase="warmup"
 		s.time=float(cfg.warmup)
@@ -74,7 +74,6 @@ func resolve(side):
 	if best:ctx.stats.row(best).mvps+=1
 	s.badge=best.nick if best else ""
 	s.history.append(side)
-	ctx.stats.curve()
 	ctx.bank.payout(side)
 	if cfg.need>1 and cfg.overtime and game.score==[cfg.need-1,cfg.need-1]:s.overtime=true
 	ctx.notify_phase()

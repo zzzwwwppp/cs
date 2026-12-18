@@ -9,7 +9,7 @@ OUT = ROOT / ".work/qa27"
 OUT.mkdir(exist_ok=True, parents=True)
 ENV = dict(os.environ, APPDATA=str(OUT), LOCALAPPDATA=str(OUT))
 failed = []
-for name in ("zones27", "damage27", "feedback27", "blend27", "input27", "impact27", "report27", "training27"):
+for name in ("zones27", "damage27", "feedback27", "blend27", "impact27", "training27"):
     log = OUT / (name + ".log")
     proc = subprocess.run([sys.argv[1], "--headless", "--path", str(ROOT/"game"),
                            "--fixed-fps", "60", "--quit-after", "2200", "--log-file", str(log),

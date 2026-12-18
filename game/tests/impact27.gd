@@ -18,8 +18,8 @@ func run():
 		fx.quality=quality
 		for j in 17:
 			for i in 11:fx.Impact.emit(fx,Vector3.ZERO,Vector3(.6,.8,0),i)
-		for i in 4:
-			if fx.banks[i].size()>[12,48,24,5][i]*(quality+1):bad+=1
+		for i in 5:
+			if fx.banks[i].size()>fx.LIMITS[i]*(quality+1):bad+=1
 		for node in fx.banks[2]:
 			if node.basis.y.normalized().dot(Vector3(.6,.8,0))<.99:bad+=1
 		fx._process(4.)

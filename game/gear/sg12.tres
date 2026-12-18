@@ -1,0 +1,33 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 8
+code = "sg12"
+title = "SG12"
+category = 4
+kind = 4
+pocket = 0
+capacity = 8
+reserve = 32
+power = 74
+interval = 0.72
+load_time = 2.88
+price = 1740
+optics = PackedInt32Array()
+reach = 0.87
+distance = 31
+radius = 0
+duration = 0
+motion = 1.61
+speed = 0.9
+spread = 0.024
+recovery = 0.850
+switch_time = 0.38
+automatic = false
+team = -1
+accent = Color(0.92, 0.79, 0.58, 1)
+icon = "res://icons/sg12.png"
+asset = "res://assets/hd/equipment/sg12"

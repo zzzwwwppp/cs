@@ -1,5 +1,5 @@
 """Run one host, an active client, and eight late joiners via real ENet."""
-import subprocess, pathlib, sys, time
+import subprocess, pathlib, sys, time, os
 root=pathlib.Path(__file__).resolve().parents[1]
 out=root/'.work'
 out.mkdir(exist_ok=True)
@@ -10,7 +10,8 @@ sync='--sync' in sys.argv
 def start(role):
     console=(out/(role+'.txt')).open('w',encoding='utf-8')
     args=[exe,'--headless','--path',str(root/'game'),'--max-fps','60','--log-file',str(out/(role+'.log')),'--script','res://tests/full.gd' if full else ('res://tests/sync.gd' if sync else 'res://tests/net.gd'),'--',role]
-    workers[role]=subprocess.Popen(args,stdout=console,stderr=subprocess.STDOUT)
+    profile=str(out/('lan28-'+role))
+    workers[role]=subprocess.Popen(args,env=dict(os.environ,APPDATA=profile,LOCALAPPDATA=profile),stdout=console,stderr=subprocess.STDOUT)
     console.close()
 def read(role):
     return (out/(role+'.txt')).read_text(encoding='utf-8',errors='replace')

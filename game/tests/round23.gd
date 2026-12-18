@@ -12,13 +12,12 @@ func run():
 	r.host("航行","")
 	if not g.active:quit(1);return
 	g.squad.resize(9)
-	var old=g.ui.overlay.saved.get_value("局域网","局数",0)
 	r.begin(0)
 	for i in 12000:
 		await physics_frame
 		if g.victor>=0:break
 	check(g.ui.page=="end" and g.score.max()==30,"win "+str(g.score))
-	check(g.ui.overlay.mvp.contains("MVP") and g.ui.overlay.saved.get_value("局域网","局数",0)==old+1,"MVP + record")
+	check(g.ui.overlay.mvp.contains("MVP") and g.contest.stats.best()!=null,"match MVP")
 	for i in 760:await physics_frame
 	check(g.ui.page=="room","auto return")
 	r.begin(3)

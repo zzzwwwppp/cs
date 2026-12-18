@@ -3,7 +3,7 @@ extends Control
 const UI=preload("res://ui/themes/palette.gd")
 var after_action=preload("res://ui/hud/after_action.gd").new()
 var combat=preload("res://ui/hud/combat.gd").new()
-const PAGES={"setup":preload("res://ui/menus/match_options.gd"),"people":preload("res://ui/menus/match_options.gd"),"ballot":preload("res://ui/menus/match_options.gd"),"pause":preload("res://ui/menus/match_options.gd"),"settings":preload("res://ui/settings/options.gd"),"profile":preload("res://ui/results/profile.gd"),"score":preload("res://ui/results/score.gd"),"end":preload("res://ui/results/score.gd"),"inventory":preload("res://ui/inventory/armory.gd"),"shop":preload("res://ui/inventory/armory.gd"),"heroes":preload("res://ui/inventory/agents.gd"),"room":preload("res://ui/lobby/room.gd"),"loading":preload("res://ui/lobby/loading.gd"),"modes":preload("res://ui/menus/launch.gd"),"maps":preload("res://ui/menus/launch.gd"),"robots":preload("res://ui/menus/launch.gd"),"host":preload("res://ui/menus/launch.gd"),"askquit":preload("res://ui/menus/launch.gd"),"connecting":preload("res://ui/menus/launch.gd"),"join":preload("res://ui/lobby/browser.gd"),"home":preload("res://ui/menus/home.gd")}
+const PAGES={"setup":preload("res://ui/menus/match_options.gd"),"people":preload("res://ui/menus/match_options.gd"),"ballot":preload("res://ui/menus/match_options.gd"),"pause":preload("res://ui/menus/match_options.gd"),"settings":preload("res://ui/settings/options.gd"),"score":preload("res://ui/results/score.gd"),"end":preload("res://ui/results/score.gd"),"shop":preload("res://ui/inventory/armory.gd"),"heroes":preload("res://ui/inventory/agents.gd"),"room":preload("res://ui/lobby/room.gd"),"loading":preload("res://ui/lobby/loading.gd"),"modes":preload("res://ui/menus/launch.gd"),"maps":preload("res://ui/menus/launch.gd"),"robots":preload("res://ui/menus/launch.gd"),"host":preload("res://ui/menus/launch.gd"),"askquit":preload("res://ui/menus/launch.gd"),"connecting":preload("res://ui/menus/launch.gd"),"join":preload("res://ui/lobby/browser.gd"),"home":preload("res://ui/menus/home.gd")}
 var screen
 var state=preload("res://ui/components/state.gd").new()
 var trail=[]
@@ -34,7 +34,6 @@ var map_pick := 0
 var cards := {}
 var setup=preload("res://scripts/systems/setup_panel.gd").new()
 var desk=preload("res://scripts/systems/lobby_panel.gd").new()
-var lobby_box=LineEdit.new()
 var nick_box=LineEdit.new()
 var ledger=false
 var selection := 0
@@ -81,7 +80,7 @@ func _ready() -> void:
 	TEAM=state.colors(state.accessible)
 	display.font_names = PackedStringArray(["Bahnschrift","Arial"])
 	display.font_weight = 800
-	for field in [title_box,address_box,pass_box,name_box,lobby_box,nick_box]:
+	for field in [title_box,address_box,pass_box,name_box,nick_box]:
 		add_child(field)
 		field.context_menu_enabled = false
 		field.add_theme_font_override("font",font)
@@ -102,13 +101,13 @@ func _ready() -> void:
 		focus.border_width_bottom = 2
 		field.add_theme_stylebox_override("focus",focus)
 		field.size = Vector2(360,54)
-		if field==lobby_box:field.text_submitted.connect(func(_t):do_action("dispatch"))
-		elif field==nick_box:field.text_submitted.connect(func(_t):do_action("rename"))
+
+		if field==nick_box:
+			field.text_submitted.connect(func(_t):
+				if page=="room":do_action("rename")
+				else:nick_box.release_focus())
+			field.focus_exited.connect(save_nick)
 		else:field.text_submitted.connect(_submit)
-	lobby_box.position=Vector2(54,613)
-	lobby_box.size=Vector2(302,44)
-	lobby_box.placeholder_text="大厅聊天"
-	lobby_box.max_length=80
 	nick_box.position=Vector2(479,613)
 	nick_box.size=Vector2(201,44)
 	nick_box.max_length=10
@@ -126,6 +125,11 @@ func _ready() -> void:
 	address_box.max_length = 15
 	address_box.position = Vector2(80,347)
 
+func save_nick():
+	if page!="home":return
+	game.nickname=nick_box.text.strip_edges().left(10)
+	title_box.text=game.nickname
+	game.save_options()
 func reset() -> void:
 	overlay.reset()
 	glare=0
@@ -136,7 +140,8 @@ func reset() -> void:
 	ttl = 0
 
 func open(name_: String) -> void:
-	if game.me and name_!="play":
+	if page=="home" and nick_box.visible:save_nick()
+	if game.me and name_ not in ["play","shop"]:
 		game.me.cancel_aim()
 		lens.hide()
 	if name_=="pause": map_pick=game.map_id
@@ -149,22 +154,13 @@ func open(name_: String) -> void:
 	if name_=="room":ttl=0.
 	page = name_
 	self_modulate=Color.WHITE
-	if page in ["room","play"] and game.active and not game.server:
-		var ip=game.cfg.get_value("prefs","ip","")
-		if ip and (not state.recent or state.recent[0]!=ip):
-			state.recent.erase(ip)
-			state.recent.push_front(ip)
-			if state.recent.size()>12:state.recent.pop_back()
-			state.save()
 	if page in ["home","room","play","end"]:trail.clear()
 	if page=="play" and game.active and game.room.phase=="play" and state.mode!=game.contest.cfg.kind:
 		state.mode=game.contest.cfg.kind
 		state.save()
 	game.arena.preview.visible=false
-	lobby_box.visible=page=="room"
 	nick_box.visible=page=="room"
 	if page=="room" and game.me:nick_box.text=game.me.nick
-	if page!="chat":game.comms.box.hide()
 	game.mouse_grace = .07
 	over = ""
 	buttons.clear()
@@ -182,7 +178,7 @@ func open(name_: String) -> void:
 	elif page=="host":
 		title_box.grab_focus()
 	if PAGES.has(page):
-		for edit in [lobby_box,nick_box,title_box,address_box,pass_box,name_box]:edit.hide()
+		for edit in [nick_box,title_box,address_box,pass_box,name_box]:edit.hide()
 		screen=PAGES[page].new()
 		screen.setup(self)
 	queue_redraw()
@@ -192,8 +188,8 @@ func notice(msg: String) -> void:
 	message = msg
 	ttl = 3.0
 
-func feed(attacker: String, victim: String, team: int, item=0) -> void:
-	logbook.push_front([attacker,victim,team,4.2,item])
+func feed(attacker: String, victim: String, team: int, item=0,kind="body",helpers=[],actor=0,target=0) -> void:
+	logbook.push_front([attacker,victim,team,4.2,item,kind,helpers,actor,target])
 	if logbook.size()>4:
 		logbook.pop_back()
 
@@ -205,14 +201,14 @@ func _submit(_line: String) -> void:
 
 func escape() -> void:
 	if screen and screen.on_back():return
-	if trail and page not in ["setup","play","room","chat","wheel","shop","pause","connecting","end","loading"]:
+	if trail and page not in ["setup","play","room","shop","pause","connecting","end","loading"]:
 		previous()
 		return
 	match page:
 		"home","end","loading": return
-		"room":game.leave()
+		"room":game.close_room()
 		"play": open("pause")
-		"pause","shop","chat","wheel": open("play")
+		"pause","shop": open("play")
 		"people","ballot":open("pause")
 		"setup":do_action("applyrules")
 		"connecting": game.leave()
@@ -227,26 +223,19 @@ func do_action(id: String) -> void:
 				selection = entry.id
 				break
 	if id.begins_with("gear"): selection=int(id.substr(4))
-	if id.begins_with("profile_"):game.contest.stats.page=int(id.substr(8))
 	if id.begins_with("key_") or id.begins_with("tab_") or id=="restore":game.prefs.click(id)
 	setup.click(self,id)
 	desk.click(self,id)
-	if id.begins_with("mute_"):game.comms.mute(int(id.substr(5)))
-	if id.begins_with("say_"):
-		game.comms.send(game.comms.QUICK[int(id.substr(4))],true,true)
-		open("play")
 	if id.begins_with("ip_"):
 		address_box.text=id.substr(3)
 		if game.room.rooms.get(address_box.text,{}).get("locked",false):pass_box.grab_focus()
 	if id.begins_with("vote_"):game.room.event("vote",int(id.substr(5)))
 	if id.begins_with("kick_"):game.room.kick(int(id.substr(5)))
 	match id:
-		"profile_page":visit("profile")
 		"settings","options":visit("settings")
-		"start_page":visit("modes")
-		"inventory","heroes","askquit":visit(id)
+		"start_page":game.local_ip=game.addresses();visit("modes")
+		"heroes","askquit":visit(id)
 		"people":open("people")
-		"gallery": get_tree().change_scene_to_file("res://hd_showroom.tscn")
 		"map": game.map_id=(game.map_id+1)%5
 		"level": map_pick=(map_pick+1)%5
 		"change":
@@ -259,7 +248,7 @@ func do_action(id: String) -> void:
 		"start":game.room.begin()
 		"waiting":game.room.wait_room()
 		"botgrade":
-			game.squad.level=(game.squad.level+1)%4
+			game.squad.level=(game.squad.level+1)%3
 			game.room.publish()
 		"bot+","bot-":
 			game.squad.resize(game.squad.brains.size()+(1 if id=="bot+" else -1))
@@ -267,7 +256,7 @@ func do_action(id: String) -> void:
 		"host","join":
 			game.local_ip = game.addresses()
 			visit(id)
-		"recommend","repeat","preset","undo","savekit":game.contest.bank.quick(id)
+		"recommend","repeat","undo":game.contest.bank.quick(id)
 		"ledger":ledger=not ledger
 		"buy": game.action(100+selection)
 		"mode": game.economy=not game.economy
@@ -289,14 +278,17 @@ func do_action(id: String) -> void:
 		"robots":visit("robots")
 		"fewer":bot_count=maxi(1,bot_count-1)
 		"more":bot_count=mini(game.contest.cfg.cap-1,bot_count+1)
-		"grade":grade=(grade+1)%4
+		"grade":grade=(grade+1)%3
 		"begin_bots":game.skirmish(bot_count,grade)
 		"solo":
-			game.contest.cfg.kind=0
+			game.contest.cfg=game.contest.DEFAULTS.duplicate()
 			game.economy=false
 			game.start_host(true)
-		"leave": game.leave()
+		"leave": game.close_room()
 		"resume": open("play")
+		"restart_now":
+			if game.room.enabled:game.room.begin(game.map_id)
+			else:game.rematch(true)
 		"again":
 			if game.room.enabled:game.room.begin(game.map_id)
 			else:game.rematch()
@@ -323,16 +315,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if page=="room" and event is InputEventKey and event.keycode==KEY_ESCAPE and event.pressed:
-		if lobby_box.has_focus() or nick_box.has_focus():
-			lobby_box.release_focus()
+		if nick_box.has_focus():
 			nick_box.release_focus()
 			get_viewport().set_input_as_handled()
 			return
-	if page=="chat":
-		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
-			open("play")
-			get_viewport().set_input_as_handled()
-		return
 	if page=="settings" and game.prefs.assigning and event is InputEventKey and event.pressed:
 		screen.bind_key(event.physical_keycode)
 		get_viewport().set_input_as_handled()
@@ -433,9 +419,8 @@ func _draw() -> void:
 		lens.material.set_shader_parameter("opacity",clampf((game.me.magnification-1.25)*3,0,1))
 	buttons.clear()
 	match page:
-		"play","chat","wheel":
+		"play":
 			hud()
-			game.comms.draw(self)
 			if game.contest.paused:
 				rect(435,276,410,77,Color(INK,.95))
 				label(640,326,"房主已暂停比赛",27,GOLD,bold,true)
@@ -462,14 +447,11 @@ func scope(p: Pilot) -> void:
 					var t: Vector2 = v.orthogonal()*(8 if k%2==0 else 4)
 					draw_line(a-t,a+t,ink,1.4,true)
 			draw_line(mid+v*218,mid+v*258,ink,5)
-		draw_arc(mid,260,0,TAU,160,Color("639aa9"),1.5,true)
-		for i in 72:
-			var v := Vector2.RIGHT.rotated(i*TAU/72)
-			draw_line(mid+v*266,mid+v*(276 if i%9==0 else 270),Color("547487"),1)
+		draw_arc(mid,259,0,TAU,180,Color("252620"),2.,true)
 	if game.options.reticle==1:
 		draw_arc(mid,16,0,TAU,48,tint,2,true)
-	draw_circle(mid,4,Color(INK,.72))
-	draw_circle(mid,2.5,tint)
+	draw_circle(mid,2.4,Color(INK,.72))
+	draw_circle(mid,1.45,tint)
 	rect(704,508,99,32,Color(INK,.88))
 	label(753,531,"红点" if z==1 else str(z)+"×",18,MILK,bold,true)
 
@@ -484,16 +466,16 @@ func hud() -> void:
 		if p.aim:
 			scope(p)
 		else:
-			game.prefs.cross(self,mid,p.recoil*6+p.speed*.6)
+			game.prefs.cross(self,mid,p.recoil*3+p.heat*5+p.speed*.6)
 		feedback.draw(self)
 		game.training.draw(self)
 		if p.reload_left>0:
 			label(640,423,"换弹中",17,MILK,bold,true)
 			rect(578,435,124,5,INK)
 			rect(578,435,124*(1-p.reload_left/p.spec.load_time),5,GOLD)
-		elif p.ammo[p.slot]==0:
-			label(640,420,"按 R 换弹" if p.slot<15 else "已用完   /   B 补给",18,GOLD,bold,true)
-		elif p.slot<15 and p.ammo[p.slot]<=ceil(p.spec.capacity*.2):
+		elif p.spec.firearm() and p.ammo[p.slot]==0:
+			label(640,420,"按 R 换弹" if p.spares[p.slot] or game.contest.cfg.infinite_ammo else "备弹耗尽   /   切换装备",18,GOLD,bold,true)
+		elif p.spec.firearm() and p.ammo[p.slot]<=ceil(p.spec.capacity*.2):
 			label(640,423,"弹药不足",16,GOLD,bold,true)
 		if p.protection>0:
 			label(640,503,"复活保护",19,MINT,bold,true)
@@ -505,7 +487,7 @@ func hud() -> void:
 		rect(0,300,1280,120,Color(INK,0.86))
 		label(640,351,"已被击败",31,MILK,bold,true)
 		rect(525,403,230,5,LINE)
-		rect(525,403,230*(1.-p.respawn/3.),5,GOLD)
+		rect(525,403,230*(1.-p.respawn/game.contest.cfg.wait_time()),5,GOLD)
 		label(640,391,"%d 秒后复活"%ceili(p.respawn),22,GOLD,bold,true)
 	if glare>0:
 		var tint := Color("6c849d") if game.options.dim else Color("fff6df")

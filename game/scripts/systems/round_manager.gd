@@ -8,7 +8,6 @@ var targets=preload("res://scripts/systems/targets.gd").new()
 var bank=preload("res://scripts/systems/economy.gd").new()
 var watch=preload("res://scripts/systems/spectator.gd").new()
 var members={}
-var free_economy=false
 var game
 var cfg=DEFAULTS.duplicate()
 var mode
@@ -49,6 +48,8 @@ func opponent(p,q):
 	return p!=q and (personal() or p.team!=q.team)
 func fighting():return not paused and state.phase=="live" and game.victor<0 and game.room.phase=="play"
 func begin():
+	cfg.normalize()
+	game.economy=cfg.kind==1 and not cfg.free
 	clear()
 	game.arena.climate.restore(0)
 	state.portal=0
@@ -62,8 +63,11 @@ func begin():
 	for p in game.players.values():
 		p.buy_window=-1.
 		if observers.has(p.uid):wait_next(p)
-		else:admit(p)
+		else:
+			admit(p)
+			cfg.apply_kit(p)
 	mode.start()
+	for p in game.players.values():game.supply(p)
 	acting=true
 	sync_left=0
 	share()
@@ -137,6 +141,7 @@ func respawn(p,shield=1.2,order=-1):
 		pos=mode.choose_spawn(p)
 		side=int(pos.z<0)
 	p.spawn(pos,game.next_life,shield)
+	cfg.apply_kit(p)
 	p.rotation.y=PI if side==1 else 0.
 	game.supply(p)
 func notify_phase():
@@ -150,7 +155,7 @@ func transition():
 	game.me.cancel_aim()
 	if state.phase in ["buy","live","half","break"]:
 		watch.reset()
-		if game.ui.page in ["shop","wheel","chat"]:game.ui.open("play")
+		if game.ui.page in ["shop"]:game.ui.open("play")
 func hud(ui):
 	var t=ceili(state.time)
 	var count=[0,0]
@@ -183,10 +188,10 @@ func individual_hud(ui):
 	ui.label(483,47,"#%d    %s"%[rows.find(p)+1,cfg.NAMES[cfg.kind]],17,ui.MILK,ui.bold)
 	ui.label(482,73,"领先   "+rows.front().nick,15,ui.GOLD,ui.bold,false,200)
 	if cfg.kind==5 and state.has("order"):
-		var level=mini(14,p.kills/cfg.per_level)
-		var note="最后一级" if level==14 else "下一级   "+game.DB.item(state.order[level+1]).title
+		var level=mini(state.order.size()-1,p.kills/cfg.per_level)
+		var note="最后一级" if level==state.order.size()-1 else "下一级   "+game.DB.item(state.order[level+1]).title
 		ui.rect(464,91,352,35,Color(ui.INK,.92))
-		ui.label(640,115,"等级 %d / 15     "%(level+1)+note,17,ui.GOLD,ui.bold,true)
+		ui.label(640,115,"等级 %d / %d     "%[level+1,state.order.size()]+note,17,ui.GOLD,ui.bold,true)
 	var t=ceili(state.time)
 	ui.label(748,49,"%d / %d"%[p.kills,cfg.goal()],21,ui.MINT,ui.display,true)
 	ui.label(748,73,"%02d:%02d"%[t/60,t%60] if t else "首位 %d"%rows.front().kills,15,ui.MUTED,ui.bold,true)

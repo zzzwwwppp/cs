@@ -1,0 +1,32 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 17
+code = "vest"
+title = "防弹衣"
+category = 6
+kind = 7
+pocket = -1
+capacity = 0
+reserve = 0
+power = 50
+interval = 1
+load_time = 1
+price = 650
+optics = PackedInt32Array()
+reach = 0.22
+distance = 105
+radius = 0
+duration = 0
+motion = 1
+speed = 1
+spread = 0
+recovery = 0.25
+switch_time = 0.31
+automatic = false
+team = -1
+accent = Color(0.92, 0.79, 0.58, 1)
+icon = "res://icons/20.png"

@@ -34,7 +34,7 @@ func run():
 	var pos=Vector3(0,1.5,18)
 	check(f.visible_at(g,pos) and not f.visible_at(g,Vector3(0,1.5,26)),"front and behind")
 	check(not f.visible_at(g,Vector3(6,1.5,14)),"terrain hides floating numbers")
-	g.field.entries[901]={"phase":1,"id":16,"pos":pos}
+	g.field.entries[901]={"phase":1,"id":g.DB.SMOKE,"pos":pos}
 	check(not f.visible_at(g,pos),"smoke occlusion")
 	g.field.entries.erase(901)
 	g.contest.cfg.kind=1

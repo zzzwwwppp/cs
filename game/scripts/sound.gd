@@ -54,8 +54,7 @@ func _ready() -> void:
 		"wood":[.18,160,78,.48],"snow":[.214,230,64,.96],
 		"buy":[.25,589,1230,.04],"pickup":[.21,380,710,.1],
 		"zoom":[.17,320,920,.07], "unzoom":[.18,860,305,.1],
-		"pulse0":[0.19,810,84,0.18], "pulse1":[0.14,1260,153,0.13],
-		"pulse2":[0.33,530,48,0.29], "step":[0.115,103,52,0.76],
+		"step":[0.115,103,52,0.76],
 		"hit":[0.105,1600,820,0.2], "point":[0.36,588,1244,0.02],
 		"reload":[0.62,190,720,0.24], "switch":[0.19,410,180,0.41],
 		"page":[.145,220,540,.03],"confirm":[.23,490,1200,.02],"error":[.24,370,127,.05],
@@ -65,7 +64,11 @@ func _ready() -> void:
 		var spec: Array = recipes[key]
 		samples[key] = tone(spec[0],spec[1],spec[2],spec[3])
 	for item in preload("res://scripts/catalog.gd").KIT:
-		samples["pulse"+str(item.id)] = tone(clampf(item.interval*1.4,0.11,0.48),item.frequency,90+item.id*7,0.12+item.id*0.007)
+		if item.passive():continue
+		if item.firearm() or item.melee():
+			var cues=["fire","switch","inspect","heavy","impact"] if item.melee() else ["fire","switch","inspect","reload","empty"]
+			for cue in cues:samples[item.code+"_"+cue]=load("res://audio/armory/"+item.code+"_"+cue+".wav")
+		else:samples["pulse"+str(item.id)]=tone(.44,126,41,.81)
 	for i in 14:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
@@ -92,13 +95,23 @@ func tone(duration: float, f0: float, f1: float, noise: float) -> AudioStreamWAV
 	wave.data = data
 	return wave
 
+func weapon(item,cue,at=null,gain=0.):
+	var key=item.code+"_"+cue
+	if not samples.has(key):key=cue
+	if at==null:play(key,gain)
+	else:emit_at(key,at,gain)
+func channel(key):
+	if key in ["step","metal","sand","wood","snow","jump","land","cloth"]:return game.options.steps
+	if key in ["ui","page","error","buy","confirm","pickup"]:return game.options.menu
+	if key in ["point","combo","hit"] or key.left(-1) in combat.CUES:return game.options.confirm
+	return game.options.effects
 func play(key: String, db := 0.0) -> void:
-	if volume<=0 or headless or not game.options.effects:
+	if volume<=0 or headless or not channel(key):
 		return
 	var voice := pool[cursor]
 	cursor = (cursor+1)%pool.size()
 	voice.stream = samples[key]
-	voice.volume_db = linear_to_db(volume*game.options.effects*.01)+db+(-9 if key in ["step","ui"] else 0)
+	voice.volume_db = linear_to_db(volume*channel(key)*.01)+db+(-9 if key in ["step","ui"] else 0)
 	voice.pitch_scale=rng.randf_range(.96,1.045)
 	voice.play()
 
@@ -106,7 +119,7 @@ func blocked(a:Vector3,b:Vector3):
 	return not game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a,b,1)).is_empty()
 
 func emit_at(key:String,pos:Vector3,db:=0.):
-	if headless or not game.me or not volume or not game.options.effects:return
+	if headless or not game.me or not volume or not channel(key):return
 	var ear=game.me.eye()
 	if ear.distance_squared_to(pos)>2304:return
 	var wall=ear.distance_squared_to(pos)>4. and blocked(ear,pos)
@@ -116,7 +129,7 @@ func emit_at(key:String,pos:Vector3,db:=0.):
 	source.position=pos
 	source.bus="Muffled" if wall else ("Interior" if indoor else "Master")
 	source.stream=samples[key]
-	source.volume_db=linear_to_db(volume*game.options.effects*.01)+db-(8 if wall else 0)
+	source.volume_db=linear_to_db(volume*channel(key)*.01)+db-(8 if wall else 0)
 	source.pitch_scale=rng.randf_range(.92,1.08)
 	source.play()
 
@@ -138,9 +151,9 @@ func movement(p,dt):
 	var d=now-prev.pos
 	prev.pos=now
 	var at=now+Vector3.UP*.18
-	if not p.mine and prev.gear!=p.slot:emit_at("switch",p.eye(),-8)
-	if not p.mine and not prev.reload and p.reload_left>0:emit_at("reload",p.eye(),-9)
-	if not prev.see and p.inspect>0:emit_at("inspect",p.eye(),-8)
+	if not p.mine and prev.gear!=p.slot:weapon(p.spec,"switch",p.eye(),-8)
+	if not p.mine and not prev.reload and p.reload_left>0:weapon(p.spec,"reload",p.eye(),-9)
+	if not prev.see and p.inspect>0:weapon(p.spec,"inspect",p.eye(),-8)
 	prev.gear=p.slot
 	prev.see=p.inspect>0
 	prev.reload=p.reload_left>0
@@ -214,6 +227,6 @@ func preview(key,gain):
 		return
 	var player=pool[cursor]
 	cursor=(cursor+1)%pool.size()
-	player.stream=samples[{"ambient":"cloth","effects":"switch","talk":"point","speech":"start"}.get(key,"confirm")]
+	player.stream=samples[{"ambient":"cloth","effects":"switch","confirm":"point","steps":"wood","menu":"ui","speech":"start"}.get(key,"confirm")]
 	player.volume_db=linear_to_db(gain)-4
 	player.play()

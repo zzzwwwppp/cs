@@ -44,7 +44,7 @@ func _physics_process(dt):
 					r.begin(1)
 					go(1)
 			1:
-				if c.fighting() and g.stage==1 and g.players[peer].cash==50:
+				if c.fighting() and g.stage==1 and g.players[peer].cash==70:
 					g.me.position=Vector3(-18,.05,16.64)
 					g.me.rotation.y=0.
 					g.me.pitch=0.
@@ -93,7 +93,7 @@ func _physics_process(dt):
 					g.action(104)
 					go(2)
 			2:
-				if c.paused and g.me.cash==50 and g.arena.climate.mask()&1:
+				if c.paused and g.me.cash==70 and g.arena.climate.mask()&1:
 					print("PASS synchronized door")
 					go(3)
 			3:

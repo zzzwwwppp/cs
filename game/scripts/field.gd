@@ -20,11 +20,11 @@ func share(id: int) -> void:
 	for key in entries:
 		put.rpc_id(id,key,entries[key])
 
-func add(id: int, pos: Vector3, velocity: Vector3, life: float, owner: int, phase: int, count:=0) -> void:
+func add(id: int, pos: Vector3, velocity: Vector3, life: float, owner: int, phase: int, count:=0,spares:=0) -> void:
 	if entries.size()>=56:
 		remove(entries.keys()[0])
 	serial+=1
-	var entry := {"id":id,"pos":pos,"velocity":velocity,"life":life,"owner":owner,"phase":phase,"count":count,"pulse":0.0}
+	var entry := {"id":id,"pos":pos,"velocity":velocity,"life":life,"owner":owner,"phase":phase,"spares":spares,"count":count,"pulse":0.0}
 	put(serial,entry)
 	if not game.solo: put.rpc(serial,entry)
 
@@ -64,7 +64,7 @@ func make_zone(node: Node3D, id: int, seed_id: int) -> void:
 	dots.transform_format = MultiMesh.TRANSFORM_3D
 	dots.use_colors = true
 	dots.mesh = sphere
-	dots.instance_count = 16 if id!=16 and game.options.quality==0 else 30
+	dots.instance_count = 16 if id!=DB.SMOKE and game.options.quality==0 else 30
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_id
 	var spec := DB.item(id)
@@ -74,16 +74,16 @@ func make_zone(node: Node3D, id: int, seed_id: int) -> void:
 		var at := Vector3(sin(angle),0,cos(angle))
 		var size := Vector3(.105,.105,.105)
 		var tint := spec.accent
-		if id==16:
+		if id==DB.SMOKE:
 			at = at*distance*.67 + Vector3.UP*rng.randf_range(.12,1.5)
 			size = Vector3.ONE*rng.randf_range(1.35,1.96)
 			tint = Color("94a5b6").lightened(rng.randf_range(.01,.22))
-		elif id==18:
+		elif id==DB.HEAT:
 			at = at*distance
 			size = Vector3(.23,rng.randf_range(.19,.87),.23)
 			tint = tint.lerp(Color.GOLD,rng.randf())
 		else:
-			at = at*(1.4 if id==19 else 2.4)
+			at = at*(1.4 if id==DB.DECOY else 2.4)
 			at.y = rng.randf_range(.04,.7)
 		dots.set_instance_transform(i,Transform3D(Basis.from_scale(size),at))
 		dots.set_instance_color(i,tint)
@@ -121,28 +121,29 @@ func nearest(p) -> int:
 func toss(p) -> void:
 	add(p.slot,p.eye(),p.look_direction()*13.0+Vector3.UP*3.2,2.25,p.uid,AIR)
 
-func drop(p) -> bool:
+func drop(p,id=-1) -> bool:
+	if id<0:id=p.slot
 	var dest: Vector3 = p.position+Vector3.UP*.65-p.transform.basis.z*1.28
 	if trace(p.eye(),dest): dest = p.position+Vector3.UP*.52
 	var ground := trace(dest,dest+Vector3.DOWN*10)
 	if not ground: return false
-	add(p.slot,ground.position+Vector3.UP*.35,Vector3.ZERO,38,p.uid,DROP,p.ammo[p.slot])
+	add(id,ground.position+Vector3.UP*.35,Vector3.ZERO,38,p.uid,DROP,p.ammo[id],p.spares[id])
 	return true
 
 func affect(e: Dictionary) -> void:
 	var owner = game.players.get(e.owner)
-	if not owner or e.id in [16,19]: return
+	if not owner or e.id in [DB.SMOKE,DB.DECOY]: return
 	var spec := DB.item(e.id)
 	var targets: Array = game.players.values()
 	if game.solo: targets += game.arena.targets
 	for p in targets:
 		if game.victor>=0: return
 		var pilot: bool = p is CharacterBody3D
-		if pilot and (p.hp<=0 or not game.contest.opponent(p,owner) and not game.contest.cfg.friendly and e.id!=17): continue
+		if pilot and (p.hp<=0 or not game.contest.opponent(p,owner) and not game.contest.cfg.friendly and e.id!=DB.FLASH): continue
 		if not pilot and not p.visible: continue
 		var dest: Vector3 = p.eye() if pilot else p.position+Vector3.UP
 		if dest.distance_to(e.pos)>spec.radius or trace(e.pos,dest): continue
-		if e.id==17:
+		if e.id==DB.FLASH:
 			if pilot:
 				var factor := 1.0 if p.look_direction().dot(dest.direction_to(e.pos))>.15 else .36
 				if p.mine: blind(spec.duration*factor)
@@ -177,7 +178,7 @@ func tick(dt: float) -> void:
 				if sync_time<=0: poses[key]=next
 		elif e.life<=0:
 			remove(key)
-		elif e.phase==ZONE and e.id==18:
+		elif e.phase==ZONE and e.id==DB.HEAT:
 			e.pulse-=dt
 			if e.pulse<=0:
 				e.pulse=.75
@@ -203,12 +204,12 @@ func _process(dt: float) -> void:
 			v.position.y=e.pos.y+sin(clock*2.7+k)*.048
 			v.rotation.y+=dt*.56
 		else:
-			v.rotation.y+=dt*(.09 if e.id==16 else 1.1)
+			v.rotation.y+=dt*(.09 if e.id==DB.SMOKE else 1.1)
 			v.scale.y=1+.095*sin(clock*6+k)
 			if not game.server: e.life-=dt
-			if e.id==19:
+			if e.id==DB.DECOY:
 				e.pulse-=dt
 				if e.pulse<=0:
 					e.pulse=.42
 					if game.me:
-						game.sound.emit_at("pulse0",v.position,-2.)
+						game.sound.weapon(DB.item(DB.AR47),"fire",v.position,-2.)

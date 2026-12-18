@@ -17,7 +17,7 @@ func run():
 	p.pitch=asin(p.eye().direction_to(head).y)
 	g._fire(p)
 	var last=g.ui.feedback.last
-	check(last.zone==0 and last.absorbed==25 and last.loss==38 and g.contest.stats.row(p).hits==1,"practice")
+	check(last.zone==0 and last.absorbed==25 and last.loss==53 and g.contest.stats.row(p).hits==1,"practice")
 	a.key(g,KEY_F6)
 	a.key(g,KEY_F8)
 	for i in 16:await physics_frame

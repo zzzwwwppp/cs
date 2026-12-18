@@ -15,7 +15,6 @@ func boot() -> void:
 	game.nickname=role
 	if role=="host":
 		game.map_id=3
-		game.economy=true
 		game.start_host(false)
 		print("HOST_READY")
 	else:
@@ -42,8 +41,8 @@ func _physics_process(_dt: float) -> bool:
 		match phase:
 			0:
 				if game.players.size()==2:
-					game.action(120)
-					game.action(120)
+					game.action(100+game.DB.VEST)
+					game.action(100+game.DB.VEST)
 					phase=1
 					at=now
 			1:
@@ -52,7 +51,8 @@ func _physics_process(_dt: float) -> bool:
 					phase=2
 			2:
 				if p.armor==50:
-					game.action(116)
+					game.action(100+game.DB.SMOKE)
+					game.action(game.DB.SMOKE)
 					p.pitch=-.78
 					phase=3
 					at=now
@@ -61,18 +61,22 @@ func _physics_process(_dt: float) -> bool:
 					game.tap=true
 					phase=4
 			4:
-				if f.entries.size()==1 and f.entries.values()[0].phase==1:
+				if f.entries.size()==2 and f.entries.values().any(func(e):return e.phase==1):
+					for k in f.entries.keys():
+						if f.entries[k].phase==2:f.remove(k)
+					game.action(100+game.DB.FLASH)
+					game.action(game.DB.FLASH)
 					game.action(31)
 					check(f.entries.size()==2,"zone plus drop")
 					var remote=game.players.values()[1]
-					check(remote.slot==9 and remote.aim==1 and remote.cash==200,"remote optic + cost")
+					check(remote.slot==game.DB.S56 and remote.aim==1 and remote.cash==3200,"remote optic + cost")
 					print("ADD_EIGHT")
 					phase=5
 			5:
 				if game.players.size()==3 and f.entries.size()==1:
 					var holders:=0
 					for peer in game.players.values():
-						if peer.pack[3]==16: holders+=1
+						if peer.ammo[game.DB.FLASH]==1: holders+=1
 					check(holders==1,"two requests one owner")
 					phase=6
 					at=now
@@ -93,14 +97,14 @@ func _physics_process(_dt: float) -> bool:
 	else:
 		match phase:
 			0:
-				check(game.map_id==3 and game.arena.level==3 and game.economy,"initial map and economy")
+				check(game.map_id==3 and game.arena.level==3 and not game.economy,"initial map and economy")
 				if role=="client":
-					game.action(109)
+					game.action(100+game.DB.S56)
 					phase=1
 				else: phase=2
 			1:
-				if p.slot==9:
-					check(p.cash==200,"client balance")
+				if p.slot==game.DB.S56:
+					check(p.cash==3200,"client balance")
 					game.aim_input(true)
 					phase=2
 			2:
@@ -110,7 +114,7 @@ func _physics_process(_dt: float) -> bool:
 					for k in f.entries:
 						var entry=f.entries[k]
 						if entry.phase==2: drop=k
-						if entry.phase==1 and entry.id==16 and entry.life>0: zone=true
+						if entry.phase==1 and entry.id==game.DB.SMOKE and entry.life>0: zone=true
 					check(zone and drop!=-1,"replicated smoke, armor and pickup")
 					p.position=f.entries[drop].pos
 					p.position.y=.04
@@ -125,7 +129,7 @@ func _physics_process(_dt: float) -> bool:
 					check(game.map_id==4 and game.arena.level==4 and f.entries.is_empty() and p.aim==0,"switch neon and reset")
 					phase=5
 			5:
-				if game.stage==2 and p.slot==3:
+				if game.stage==2 :
 					check(game.map_id==1 and game.arena.level==1 and p.cash==3200 and p.hp==100,"second switch and basic kit")
 					finish()
 	return false

@@ -4,7 +4,7 @@ var room
 var ip
 var picture
 var caption
-var names=[]
+var rules
 var audience
 var summary
 var host
@@ -27,16 +27,14 @@ func build():
 		ico("team",x+15,149,25,color)
 		txt(u.SIDE[side],x+53,142,130,38,20,C.white,0,true)
 		btn("blue" if side else "red","加入",x+256,145,104,33)
-		for i in 5:
-			var y=188+i*56
+		for i in 10:
+			var y=188+(i%5)*56
 			var bg=panel(x+9,y,356,51,Color("121d28"))
 			var avatar=image(null,x+15,y+4,43,43,true)
 			var title=txt("",x+68,y+1,172,26,15,C.white,0,true)
 			var status=txt("",x+68,y+25,193,23,12,C.muted)
-			var mic=ico("mic",x+238,y+16,17,C.muted)
-			var slot={"bg":bg,"avatar":avatar,"title":title,"status":status,"mic":mic,"uid":0}
+			var slot={"bg":bg,"avatar":avatar,"title":title,"status":status,"uid":0}
 			var idx=slots.size()
-			slot.mute=icon_button("mute"+str(idx),x+265,y+8,"mute",mute.bind(idx),34)
 			slot.kick=icon_button("kick"+str(idx),x+315,y+8,"cross",kick.bind(idx),34)
 			slot.kick.tooltip_text="移出房间"
 			slots.append(slot)
@@ -57,16 +55,14 @@ func build():
 		btn("bot+","+",762,484,37,34)
 		btn("balance","平衡分队",857,482,161,37)
 		btn("configure","模式与规则",1032,482,198,37,null,0,"settings")
-	panel(48,534,767,148,C.panel,C.line)
-	for i in 3:names.append(txt("",65,594-25*i,720,23,14,C.muted))
-	field(u.lobby_box,62,627,346,41)
-	btn("dispatch","发送",416,627,91,41)
-	field(u.nick_box,522,627,168,41)
+	panel(48,536,1184,66,C.panel,C.line)
+	rules=txt("",72,546,1134,44,16,C.cyan,0,true)
+	field(u.nick_box,48,625,174,50)
 	u.nick_box.text=g.me.nick
-	btn("rename","改名",699,627,102,41)
-	ico("mic" if g.options.voice else "mute",858,547,19,C.muted)
-	txt("队内语音   "+("已开启" if g.options.voice else "已关闭"),890,541,306,30,15,C.muted)
-	txt(g.contest.cfg.summary(),858,577,374,27,14,C.cyan)
+	btn("rename","改名",231,625,90,50)
+	if host:
+		btn("shuffle","随机分队",350,625,153,50)
+		btn("humans","仅随机真人",516,625,159,50)
 	btn("leave","关闭房间" if host else "离开房间",858,621,132,59)
 	btn("start" if host else "ready","开始对战" if host else "准备",1001,621,230,59,null,1,"play",19)
 	sync()
@@ -76,15 +72,14 @@ func copy_ip():
 func cycle():
 	g.map_id=(g.map_id+1)%5
 	room.votes.clear()
+	g.contest.announce("房主选择了"+TITLES[g.map_id])
 	room.publish()
-	sync()
-func mute(i):
-	g.comms.mute(slots[i].uid)
 	sync()
 func kick(i):
 	if slots[i].uid>1:room.kick(slots[i].uid)
 func sync():
 	if not g.me:return
+	rules.text=MODES[g.contest.cfg.kind]+"     /     "+g.contest.cfg.summary()+"     /     "+g.contest.cfg.PARTY[g.contest.cfg.party]+"     /     "+g.contest.cfg.LOADOUT[g.contest.cfg.loadout]
 	var counts=[0,0]
 	var observers=[]
 	var stats=g.contest.stats
@@ -94,8 +89,7 @@ func sync():
 		if g.contest.observers.has(p.uid):
 			observers.append(p.nick)
 			continue
-		if counts[p.team]>=5:continue
-		var s=slots[5*p.team+counts[p.team]]
+		var s=slots[10*p.team+counts[p.team]]
 		counts[p.team]+=1
 		s.uid=p.uid
 		s.avatar.texture=stats.portraits[stats.character(p)]
@@ -104,24 +98,32 @@ func sync():
 		var ready=p.uid<=1 or room.ready_list.get(p.uid,false)
 		s.status.text=("BOT" if p.uid<0 else "房主" if p.uid==1 else "%d ms"%room.latencies.get(p.uid,0))+("    ·    已准备" if ready else "    ·    等待准备")
 		s.status.add_theme_color_override("font_color",C.green if ready else C.muted)
-		var muted=g.comms.muted.has(p.uid)
-		s.mic.visible=p.uid>0
-		s.mic.texture=C.icon("mute" if muted or not p.voice_enabled else "mic")
-		s.mic.modulate=C.green if g.comms.sending and p.mine or Time.get_ticks_msec()-g.comms.last_audio.get(p.uid,-1000)<450 else C.muted
-		s.mute.visible=p.uid>0 and not p.mine
-		s.mute.tooltip_text="取消静音" if muted else "静音"
-		s.mute.modulate=C.orange if muted else Color.WHITE
 		s.kick.visible=host and p.uid>1
-	for s in slots:
+	for i in slots.size():
+		var s=slots[i]
+		var compact=counts[int(i/10)]>5
+		var active=compact or i%10<5
+		var y=188+(i%10)*(28 if compact else 56)
+		s.bg.visible=active
+		s.bg.position.y=y
+		s.bg.size.y=26 if compact else 51
+		s.title.visible=active
+		s.title.position.y=y
+		s.status.visible=active
+		s.status.position.y=y if compact else y+25
+		s.status.position.x=s.title.position.x+(137 if compact else 0)
+		s.kick.position.y=y if compact else y+8
+		s.kick.size=Vector2.ONE*(26 if compact else 34)
 		if not s.uid:
 			s.title.text="等待加入"
 			s.title.add_theme_color_override("font_color",C.muted)
 			s.status.text=""
-			for n in [s.mic,s.mute,s.kick]:n.hide()
-		s.avatar.visible=s.uid!=0
+			s.kick.hide()
+		s.avatar.visible=s.uid!=0 and not compact
 	audience.text="观战   /   "+("、".join(observers) if observers else "暂无观众")
 	if host:controls.botgrade.text="BOT   %d    /    %s    ›"%[g.squad.brains.size(),g.squad.LEVELS[g.squad.level]]
 	else:controls.ready.text="取消准备" if room.ready_list.get(g.me.uid,false) else "准备"
+	controls.blue.disabled=g.contest.cfg.party==2
 	for side in 2:controls["blue" if side else "red"].text="当前阵营" if g.me.team==side and not g.contest.observers.has(g.me.uid) else "加入"
 	if map_!=g.map_id:
 		map_=g.map_id
@@ -131,7 +133,6 @@ func sync():
 		var b=controls["vote_"+str(i)]
 		b.text="%s      /      %d 票"%[TITLES[i],room.votes.values().count(i)]
 		b.modulate=C.orange if room.votes.get(g.me.uid)==i else Color.WHITE
-	for i in 3:names[i].text=g.comms.history[i][0] if i<g.comms.history.size() else ""
 func tick(dt):
 	timer-=dt
 	if timer<=0:

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 0
+code = "ar47"
+title = "AR47"
+category = 2
+kind = 2
+pocket = 0
+capacity = 30
+reserve = 90
+power = 31
+interval = 0.119
+load_time = 2.24
+price = 2650
+optics = PackedInt32Array()
+reach = 0.73
+distance = 105
+radius = 0
+duration = 0
+motion = 1.18
+speed = 0.94
+spread = 0.005
+recovery = 0.277
+switch_time = 0.31
+automatic = true
+team = 0
+accent = Color(0.92, 0.79, 0.58, 1)
+icon = "res://icons/ar47.png"
+asset = "res://assets/hd/equipment/ar47"

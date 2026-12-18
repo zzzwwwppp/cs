@@ -22,7 +22,7 @@ func rules():
 	heading("模式与规则","由房主统一结算    /    "+cfg.summary())
 	for i in 6:
 		btn("type"+str(i),MODES[i],48+199*i,139,189,52,toggle.bind("choose_"+str(i)),3 if cfg.kind==i else 0,SYMBOLS[i])
-	for i in 3:btn("group"+str(i),["房间参数","模式参数","回合经济"][i],48,213+65*i,223,52,toggle.bind("rulepage"+str(i)),1 if s.tab==i else 0)
+	for i in 4:btn("group"+str(i),["房间参数","模式参数","回合经济","娱乐规则"][i],48,213+65*i,223,52,toggle.bind("rulepage"+str(i)),1 if s.tab==i else 0)
 	panel(290,213,942,376,C.panel,C.line)
 	for i in s.ROWS[s.tab].size():
 		var row=s.ROWS[s.tab][i]
@@ -36,6 +36,9 @@ func rules():
 			var label=str(v)
 			if row[0]=="limit":label=str(int(v/60)) if v else "不限"
 			elif row[0]=="grade":label=g.squad.LEVELS[v]
+			elif row[0]=="loadout":label=cfg.LOADOUT[v]
+			elif row[0]=="party":label=cfg.PARTY[v]
+			elif row[0]=="fixed":label=Gear.item(Gear.GUNS[v]).title
 			btn(k+"-","−",x+223,y,43,43,toggle.bind(k+"-"))
 			txt(label,x+269,y,103,43,17,C.cyan,1,true)
 			btn(k+"+","+",x+376,y,43,43,toggle.bind(k+"+"))
@@ -56,17 +59,32 @@ func pause_menu():
 	if g.server:
 		btn("level","选择地图",1017,369,176,45,null,0,"map")
 		btn("change","切图并重开",946,454,248,50,null,0,"refresh")
-		txt("切换地图将重置本局比分",446,454,441,50,16,C.muted)
+		btn("restart_now","重新开始",443,454,184,50,null,0,"refresh")
+		btn("next_mode","切换为"+MODES[(g.contest.cfg.kind+1)%6]+" ›",639,454,289,50,next_mode)
 		if not g.solo or g.squad.offline:
-			txt("机器人配置",446,518,200,50,17,C.cyan)
+			btn("goal","目标    "+str(g.contest.cfg.goal())+"    ›",443,518,184,48,adjust_goal)
+			txt("机器人配置",668,518,166,48,17,C.cyan)
 			btn("bot-","−",839,519,50,48)
 			bots=btn("botgrade","",900,519,233,48)
 			btn("bot+","+",1144,519,50,48)
 	else:txt("地图和比赛进度由房主控制",447,458,660,70,18,C.muted)
 	status=txt("",445,590,735,44,16,C.muted)
 	tick(0)
+func next_mode():
+	var c=g.contest.cfg
+	c.kind=(c.kind+1)%6
+	if c.party==1 or c.kind in [2,5]:c.party=0
+	u.do_action("restart_now")
+func adjust_goal():
+	var c=g.contest.cfg
+	var key=["target","need","personal","control","flags","per_level"][c.kind]
+	var choices=[[5,10,20,30,50,100],[1,3,5,7,13],[5,10,20,30,50],[50,100,150,200,300],[1,2,3,5,7],[1,2,3]][c.kind]
+	c.set(key,choices[(choices.find(c.get(key))+1)%choices.size()])
+	controls.goal.text="目标    "+str(c.goal())+"    ›"
+	g.contest.share()
+	g.contest.announce("目标变更为 "+str(c.goal()))
 func players():
-	heading("玩家管理","静音会屏蔽该玩家的文字与语音")
+	heading("玩家管理","房主可以移除其他玩家")
 	var i=0
 	for p in g.players.values():
 		if p.mine or p.uid<0:continue
@@ -74,7 +92,6 @@ func players():
 		panel(182,y,916,54,C.panel,C.line)
 		image(g.contest.stats.portraits[g.contest.stats.character(p)],196,y+5,44,44,true)
 		txt(p.nick,263,y,383,54,17,u.TEAM[p.team].lightened(.36),0,true)
-		btn("mute"+str(i),"取消静音" if p.uid in g.comms.muted else "静音",722,y+5,164,44,toggle.bind("mute_"+str(p.uid)),0,"mute")
 		if g.server:btn("remove"+str(i),"移出",912,y+5,158,44,toggle.bind("kick_"+str(p.uid)),4)
 		i+=1
 	if not i:txt("暂无其他真人玩家",300,213,680,141,21,C.muted,1)

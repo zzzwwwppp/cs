@@ -1,0 +1,33 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 5
+code = "k45"
+title = "K45"
+category = 1
+kind = 1
+pocket = 0
+capacity = 25
+reserve = 100
+power = 21
+interval = 0.096
+load_time = 1.94
+price = 1540
+optics = PackedInt32Array()
+reach = 0.52
+distance = 105
+radius = 0
+duration = 0
+motion = 0.78
+speed = 1.02
+spread = 0.007
+recovery = 0.244
+switch_time = 0.31
+automatic = true
+team = -1
+accent = Color(0.92, 0.79, 0.58, 1)
+icon = "res://icons/k45.png"
+asset = "res://assets/hd/equipment/k45"

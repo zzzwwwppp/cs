@@ -7,12 +7,13 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / ".work" / "check24"
 MARKERS = {
+    "rules28": "RULES ERRORS 0",
+    "registry28": "ERRORS 0",
     "classic24": "CLASSIC ERRORS 0",
     "personal24": "PASS timed personal",
     "zones24": "ZONE 4 ",
     "flags24": "FLAG ERRORS 0",
     "rotation24": "PASS restored inventory",
-    "stats24": "PASS nonparticipant excluded",
     "sites24": "SITES 4 ",
     "doors25": "DOORS ERRORS 0",
     "matrix24": "MATRIX ERRORS 0",
@@ -26,8 +27,6 @@ MARKERS = {
     "items": "FIELD ERRORS 0",
     "optics": "OPTICS ERRORS 0",
     "levels": "MAP ERRORS 0",
-    "hd_ui": "PASS gallery entry",
-    "hd_probe": "LAYOUTS 21 ERRORS 0",
 }
 
 def main():
@@ -44,7 +43,7 @@ def main():
     for name, marker in checks.items():
         log = OUT / (name + ".log")
         result = subprocess.run([args.godot, "--headless", "--path", str(ROOT / "game"),
-                                 "--fixed-fps", "60", "--log-file", str(log),
+                                 "--fixed-fps", "60", "--quit-after","580000" if name=="complete24" else "30000", "--log-file", str(log),
                                  "--script", f"res://tests/{name}.gd"],
                                 cwd=ROOT, env=env, timeout=600, capture_output=True)
         data = log.read_text("utf-8", errors="replace") if log.exists() else ""

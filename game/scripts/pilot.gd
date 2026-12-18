@@ -7,8 +7,19 @@ var draw_time := 0.0
 var inspect := 0.0
 var use_time := 0.0
 var gear: Node3D
-var previous := 3
-var pack := [0,3,22,16,23]
+var previous := DB.P9
+var knife:=DB.TANTO
+var pack:Array=DB.ready_kit(0,knife)
+var spares:Array=DB.filled(true)
+var return_slot:=DB.P9
+var heat=0.
+var heavy=false
+var last_ack=0
+var gravity=22.
+const Weapon=preload("res://scripts/equipment/weapon_controller.gd")
+var state=Weapon.IDLE
+var inspect_style=0
+var attack_timer=0.
 var armor := 0
 var helmet := 0
 var buy_window:=-1.
@@ -33,7 +44,6 @@ var last_input=-1
 var last_order=-1
 var last_click=-1
 var variant=0
-var voice_enabled=false
 var uid: int
 var rig
 var previous_root=Transform3D.IDENTITY
@@ -140,7 +150,9 @@ func init(id: int, title: String, side: int, owned: bool) -> void:
 		render_model.add_child(hands)
 		if render_model is Arena.Actor: render_model.prop=hands
 	if get_parent().get("server") or not mine:enable_rig()
-	set_tool(0)
+	pack=DB.ready_kit(side,knife)
+	preferred=pack[0]
+	set_tool(preferred)
 
 func change_side(side:int):
 	if side==team:return
@@ -165,6 +177,11 @@ func set_tool(index: int) -> void:
 		return
 	cancel_aim()
 	predict_left=0.
+	heat=0.
+	heavy=false
+	attack_timer=0.
+	reload_left=0.
+	if spec and spec.pocket<3:return_slot=slot
 	previous = slot
 	if previous not in pack or previous==index:
 		for spare in pack:
@@ -174,15 +191,15 @@ func set_tool(index: int) -> void:
 	slot = index
 	spec = DB.item(slot)
 	if gear:
-		if mine and gear.has_meta("hd") and slot<15:
-			if is_instance_valid(old_item):old_item.queue_free()
+		if is_instance_valid(old_item):old_item.queue_free();old_item=null
+		if mine and gear.has_meta("hd") and (spec.firearm() or spec.melee()):
 			old_item=gear
 		else:
 			gear.hide()
 			gear.queue_free()
 	gear = spec.make_model("first" if mine else "third",team)
 	hands.add_child(gear)
-	draw_time = 0.28
+	draw_time = spec.switch_time
 	use_time = 0
 	inspect = 0
 
@@ -195,9 +212,15 @@ func spawn(pos: Vector3, number: int, shield: float) -> void:
 	inertia=Vector2.ZERO
 	inspect = 0
 	use_time = 0
+	attack_timer=0.
+	heavy=false
 	life = number
 	hp = 100
+	var carried=ammo
 	ammo = DB.filled()
+	spares=DB.filled(true)
+	for id in DB.THROWS:ammo[id]=carried[id]
+	heat=0.
 	armor = 0
 	helmet = 0
 	respawn = 0
@@ -249,9 +272,9 @@ func walk(dt: float, active: bool, jump: bool) -> bool:
 		low = prefs.held(KEY_CTRL)
 		run = prefs.held(KEY_SHIFT)
 	running = run and not low and axes.length_squared()>0
-	if running: cancel_aim()
+	if running or jump: cancel_aim()
 	var pace := 3.1 if low else (8.9 if run else 6.15)
-	var motion := transform.basis * Vector3(axes.x, 0, axes.y) * pace
+	var motion := transform.basis * Vector3(axes.x, 0, axes.y) * pace * spec.speed
 	var floor_before:=is_on_floor()
 	var accel := (58.0 if axes==Vector2.ZERO else 42.) if floor_before else 15.0
 	velocity.x = move_toward(velocity.x, motion.x, accel*dt)
@@ -259,7 +282,7 @@ func walk(dt: float, active: bool, jump: bool) -> bool:
 	if is_on_floor():
 		velocity.y = 7.25 if active and jump else -0.5
 	else:
-		velocity.y -= 22.0*dt
+		velocity.y -= gravity*dt
 	var old := position
 	pose(position, rotation.y, pitch, low, 0)
 	var falling:=velocity.y
@@ -281,6 +304,7 @@ func look_direction() -> Vector3:
 	return -Basis.from_euler(Vector3(pitch,rotation.y,0.0)).z
 
 func animate(dt: float) -> void:
+	state=Weapon.update(self,dt)
 	if rig and rig!=render_model:
 		var travel=basis.inverse()*(global_position-previous_root.origin)/maxf(.0001,dt)
 		rig.step(self,dt,travel,angle_difference(previous_root.basis.get_euler().y,rotation.y))
@@ -297,7 +321,7 @@ func animate(dt: float) -> void:
 	use_time = maxf(0,use_time-dt)
 	inspect_mix=lerpf(inspect_mix,sin(inspect*PI/1.6),1.-exp(-21.*dt))
 	var showoff:float=inspect_mix
-	var rise := sin(draw_time/0.28*PI*0.5)
+	var rise := sin(draw_time/spec.switch_time*PI*0.5)
 	var toss := sin(clampf(use_time/.48,0,1)*PI)
 	if mine:
 		var motion_scale:float=.18 if visual and visual.reduce else 1.
@@ -305,7 +329,7 @@ func animate(dt: float) -> void:
 		var view:float=motion_scale*(visual.camera_fx*.01 if visual else 1.)
 		var shake:float=motion_scale*(visual.shake*.01 if visual else .65)
 		kick=lerpf(kick,recoil,1.-exp(-dt*(48. if recoil>kick else 18.)))
-		var pulse:float=kick*movement
+		var pulse:float=kick*movement*spec.motion
 		var alpha := 1.0-exp(-zoom_rate*dt)
 		var z := zoom()
 		alignment = lerpf(alignment,1.0 if z else 0.0,alpha)
@@ -324,7 +348,7 @@ func animate(dt: float) -> void:
 		var palm := Vector3(.128+swing*.006-.094*showoff,-.133+absf(swing)*.005+idle-.062*rise-.047*reload_pose+.029*showoff+.033*toss,-.166+.012*pulse-.042*showoff-.072*toss)
 		var turn := Vector3(.03+pulse*.099*spec.motion+reload_pose*.59-rise*.5+toss*.72,.099+showoff*1.05,-reload_pose*.77+showoff*.43+rise*.34)
 		hands.scale = Vector3.ONE*(.31 if spec.reach>.69 else .36)
-		if spec.id>=15: hands.scale = Vector3.ONE*.41
+		if spec.kind==DB.Spec.Type.THROWABLE: hands.scale = Vector3.ONE*.41
 		# The Resource controls each variant’s presentation and pace.
 		turn.z += (spec.motion-.92)*(.76*showoff+.5*reload_pose+.62*rise)
 		turn.y += sin(inspect*TAU/1.6)*showoff*.18*spec.motion
@@ -332,23 +356,35 @@ func animate(dt: float) -> void:
 		palm.x += sin(PI*reload_left/spec.load_time)*.041*spec.motion
 		if gear.has_meta("hd"):
 			run_pose=lerpf(run_pose,float(running),1.-exp(-8.*dt))
-			var drop=sin(minf(draw_time/.28,1.)*PI)
+			var drop=sin(minf(draw_time/spec.switch_time,1.)*PI)
 			if is_instance_valid(old_item):
-				if draw_time<.14:
+				if draw_time<spec.switch_time*.5:
 					old_item.queue_free()
 				else:
 					old_item.visible=true
 			else:
 				drop=rise
 			var focus=smoothstep(0.,1.,showoff)
-			var length_adjust=.052 if slot in [3,4,5] else 0.
+			var length_adjust=.052 if spec.pocket==1 else 0.
 			palm=Vector3(.171+.008*swing-.096*focus,-.145+idle+.005*absf(swing)-.32*drop-.086*reload_pose-.081*run_pose+.052*focus,-.308-.09*focus-.048*reload_pose+.026*pulse-length_adjust)
 			turn=Vector3(.022+.088*pulse+.28*reload_pose-.44*drop-.28*run_pose,.139+.92*focus+.20*run_pose+sin(inspect*TAU/1.6)*showoff*.085,-.04-.43*reload_pose+.41*focus+.24*drop-.23*run_pose)
+			if spec.melee():
+				var phase=1.-clampf(attack_timer/(.67 if heavy else .36),0.,1.)
+				var slash=sin(phase*PI)
+				var snap=sin(phase*TAU)
+				palm+=Vector3(-.20*slash+.048,.04*slash,-.123-(.36 if heavy else .14)*slash)
+				turn+=Vector3(.5*snap,(-.22 if heavy else -.86)*snap,-.56*slash)
+				turn.z+=focus*(.53 if inspect_style else -.21)
+				if slot==DB.FOLD:turn.y+=.56*focus*sin(8*inspect)+.9*drop
+				if slot==DB.CURVE:turn.x+=.41*focus
+			elif use_time>0:
+				turn.x+=.75*toss
+				palm.z-=.15*toss
 			hands.scale=Vector3.ONE
 			palm+=Vector3(-inertia.x,inertia.y-bump*.3,0)*sway*movement
 			hands.position=palm.lerp(Vector3(0,-.164,-.279+.011*pulse),alignment)
 			hands.rotation=turn.lerp(Vector3(.017*pulse,0,0),alignment)
-			gear.visible=magnification<1.30 and (not is_instance_valid(old_item) or draw_time<.14)
+			gear.visible=magnification<1.30 and (not is_instance_valid(old_item) or draw_time<spec.switch_time*.5)
 			var sk: Skeleton3D=gear.get_node(gear.get_meta("wrist"))
 			for finger in ["Index1L","Middle1L","Ring1L","Little1L","Thumb1L","Index1R","Index2L","Middle2L","Ring2L","Little2L","Thumb2L","Index2R"]:
 				var i=sk.find_bone(finger)
@@ -382,9 +418,11 @@ func animate(dt: float) -> void:
 func fallback() -> int:
 	for id in pack:
 		if id>=0: return id
-	return 22
+	return knife
 
 func basic_kit() -> void:
-	pack=[-1,3,22,-1,-1]
-	preferred=3
-	set_tool(3)
+	pack=[-1,DB.P9,knife,-1,-1]
+	ammo=DB.filled()
+	spares=DB.filled(true)
+	preferred=DB.P9
+	set_tool(preferred)

@@ -21,7 +21,7 @@ func build():
 		return
 	heading("对局计分板",MODES[c.cfg.kind]+"     /     "+TITLES[g.map_id],false)
 	rank_title=txt("",556,36,675,55,24,C.white,2,true)
-	var columns=["排名","行动员","身份","状态","击败","阵亡","助攻","K/D","伤害","MVP","积分","延迟","静音"]
+	var columns=["排名","行动员","身份","状态","击败","阵亡","助攻","K/D","伤害","MVP","积分","延迟","甲/盔"]
 	var xs=[0,59,322,399,480,552,624,696,772,863,938,1010,1110,1184]
 	for i in columns.size():
 		txt(columns[i],48+xs[i],127,xs[i+1]-xs[i],33,14,C.muted,1,true)
@@ -29,13 +29,12 @@ func build():
 		var b=btn("player"+str(i),"",48,167+46*i,1184,43,inspect.bind(i))
 		layer=b
 		var entry={"button":b,"mark":line(0,3,4,37,C.red),"avatar":image(null,62,3,37,37,true),"fields":[],"id":0}
-		for k in 12:
+		for k in columns.size():
 			var inset=55 if k==1 else 0
 			entry.fields.append(txt("",xs[k]+inset,2,xs[k+1]-xs[k]-inset,39,16,C.white,0 if k==1 else 1,k==1 or k==4))
 		layer=self
-		entry.mute=icon_button("mute"+str(i),1176,170+46*i,"mic",mute.bind(i),37)
 		rows.append(entry)
-	tip=txt("点击行动员查看本局资料     /     右侧按钮切换静音     /     松开计分板键返回",48,643,1178,39,16,C.muted,1)
+	tip=txt("点击行动员查看本局资料     /     松开计分板键返回",48,643,1178,39,16,C.muted,1)
 	detail=panel(215,634,850,64,C.ink,C.line)
 	layer=detail
 	detail_face=image(null,8,6,52,52,true)
@@ -51,9 +50,6 @@ func hide_info():
 func inspect(i):
 	chosen=rows[i].id
 	refresh()
-func mute(i):
-	g.comms.mute(rows[i].id)
-	refresh()
 func refresh():
 	var ranked=stats.rank()
 	var list=ranked.duplicate()
@@ -63,7 +59,6 @@ func refresh():
 	for i in rows.size():
 		var slot=rows[i]
 		slot.button.visible=i<list.size()
-		slot.mute.hide()
 		if i>=list.size():continue
 		var p=list[i]
 		var r=stats.row(p)
@@ -73,17 +68,11 @@ func refresh():
 		slot.avatar.texture=stats.portraits[stats.character(p)]
 		var base=Color("523923") if p.mine else C.ink.lerp(color,.17)
 		slot.button.add_theme_stylebox_override("normal",C.box(Color(base,.89),C.orange if p.mine else Color.TRANSPARENT))
-		var cols=[ranked.find(p)+1,p.nick+("   ·   你" if p.mine else ""),"BOT" if p.uid<0 else "房主" if p.uid==1 else "队员","存活" if p.hp>0 else "阵亡",p.kills,p.deaths,r.assists,"%.2f"%(float(p.kills)/maxi(1,p.deaths)),r.damage,r.mvps,r.points,"%d ms"%r.ping if p.uid>0 else "—"]
+		var cols=[ranked.find(p)+1,p.nick+("   ·   你" if p.mine else ""),"BOT" if p.uid<0 else "房主" if p.uid==1 else "队员","存活" if p.hp>0 else "阵亡",p.kills,p.deaths,r.assists,"%.2f"%(float(p.kills)/maxi(1,p.deaths)),r.damage,r.mvps,r.points,"%d ms"%r.ping if p.uid>0 else "—","%d/%d"%[p.armor,p.helmet] if p.team==g.me.team and not c.personal() or p.mine else "—"]
 		for k in cols.size():
 			var label=slot.fields[k]
 			label.text=str(cols[k])
 			label.add_theme_color_override("font_color",(C.green if p.hp>0 else C.muted) if k==3 else C.orange if p.mine else C.white)
-		var muted=g.comms.muted.has(p.uid)
-		slot.mute.visible=p.uid>0
-		slot.mute.disabled=p.mine
-		slot.mute.icon=C.icon("mute" if muted or not p.voice_enabled else "mic")
-		slot.mute.modulate=C.orange if muted else Color.WHITE
-		slot.mute.tooltip_text="本机" if p.mine else "取消静音" if muted else "静音"
 		if chosen==p.uid:
 			tip.hide()
 			detail.show()
@@ -132,27 +121,11 @@ func results():
 		txt(p.nick+("   BOT" if p.uid<0 else ""),500,y,212,25,15,col)
 		txt("%d     /     %d     /     %d"%[p.kills,p.deaths,stats.row(p).assists],695,y,178,25,15,col,2,true)
 	panel(908,256,324,332,C.panel)
-	txt("比分走势",932,263,248,29,16,C.white,0,true)
-	txt("命中 %s   头部 %d   吸收 %d"%[stats.percent(mine.hits,mine.shots),mine.heads,mine.absorbed],932,298,278,27,15,C.cyan,0,true)
-	for j in 4:line(933,337+j*39,275)
-	var series=c.state.get("series",[])
-	var high=1
-	for pair in series:high=maxi(high,pair.max())
-	for side in 2:
-		var curve=Line2D.new()
-		add_child(curve)
-		curve.width=3
-		curve.default_color=u.TEAM[side]
-		curve.antialiased=true
-		for i in series.size():curve.add_point(Vector2(933+275.*i/maxi(1,series.size()-1),454-116.*series[i][side]/high))
-		line(935+140*side,473,16,4,u.TEAM[side])
-		txt(["第一名","第二名"][side] if c.personal() else u.SIDE[side],961+140*side,460,93,29,15,C.muted)
-	var rounds=c.state.get("history",[])
-	txt("回合记录" if rounds else "本局采用单场计分",932,507,270,30,15,C.muted)
-	for i in rounds.size():
-		var side=rounds[i]
-		var span=minf(15.,275./rounds.size())
-		line(934+i*span,548,maxf(1.,span-2),15,u.TEAM[side] if side>=0 else C.muted)
+	txt("本局表现",932,276,268,35,21,C.white,0,true)
+	for i in 5:
+		var y=335+i*47
+		txt(["命中率","头部命中","头部击败","防护吸收","比赛时长"][i],933,y,142,33,16,C.muted)
+		txt([stats.percent(mine.hits,mine.shots),mine.heads,mine.head_kos,mine.absorbed,"%02d:%02d"%[int(c.elapsed)/60,int(c.elapsed)%60]][i],1082,y,118,33,19,C.cyan,2,true)
 	btn("skip","跳过动画",423,617,150,56,skip,2,"next")
 	btn("leave","返回主菜单",596,616,195,57)
 	if g.server:

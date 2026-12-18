@@ -4,14 +4,11 @@ var kind=0
 func click(u,cmd):
 	var g=u.game
 	match cmd:
+		"shuffle","humans":g.room.shuffle_teams(cmd=="humans")
 		"watch":g.room.event("watch")
 		"rename":
 			g.room.rename_me(u.nick_box.text)
 			u.nick_box.release_focus()
-		"dispatch":
-			g.comms.send(u.lobby_box.text)
-			u.lobby_box.clear()
-			u.lobby_box.grab_focus()
 		"balance":
 			g.room.balance()
 			g.room.publish()

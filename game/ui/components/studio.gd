@@ -67,7 +67,7 @@ func person(k,weapon,portrait=false):
 	hero=portrait
 	replace(Actor.new())
 	item.prepare(k)
-	item.prop=Gear.item(weapon).make_model("preview")
+	item.prop=Gear.item(weapon).make_model("held")
 	item.add_child(item.prop)
 	item.play("idle")
 	item.advance(.04)
@@ -86,7 +86,7 @@ func gear(k,pov=false):
 			box=b if box.size==Vector3.ZERO else box.merge(b)
 	center=box.get_center()
 	base_size=maxf(box.size.z*size.y/size.x*1.26,maxf(box.size.y*1.51,box.size.x*1.65))
-	initial=1.89 if k<15 or k==22 else 2.6
+	initial=1.89 if Gear.item(k).firearm() or Gear.item(k).melee() else 2.6
 	reset_pose()
 func reset_pose():
 	yaw=initial

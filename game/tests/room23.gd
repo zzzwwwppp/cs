@@ -46,22 +46,16 @@ func _physics_process(dt):
 		match mode:
 			0:
 				if r.votes.size() and r.ready_list.values().count(true)>1 and g.squad.brains.size()==8:
-					if not g.comms.history.any(func(row):return "队友测试" in row[0]):
-						done(false)
-						return false
 					if not g.players.values().any(func(p):return p.uid>1 and p.variant==0):done(false);return false
-					go(1,"team delivery, ready and bot vacated + client appearance")
+					go(1,"ready and bot vacated + client appearance")
 					r.begin()
 			1:
 				if g.map_id==2 and r.phase=="play":
 					go(2,"loaded countdown")
-					g.comms.send("你好全体")
-					g.comms.send("过快消息")
 			2:
 				if g.squad.brains.size()==9:
-					if g.comms.history.any(func(row):return "对方不可见" in row[0]):done(false);return false
 					if not g.arena.climate.operate(g,g.me,2,true):done(false);return false
-					go(3,"team privacy + bot refill + glass")
+					go(3,"bot refill + glass")
 			3:
 				if g.squad.brains.size()==8 and elapsed>400:go(4,"midgame join")
 			4:
@@ -79,17 +73,9 @@ func _physics_process(dt):
 					var page=g.ui.screen
 					page.sync_rows()
 					if not page.controls.has("row0"):done(false);return false
-					page.search.text="不匹配"
-					page.sync_rows()
-					if not "找到 0 个" in page.count.text:done(false);return false
-					page.search.text="潮汐"
-					page.sync_rows()
-					if not "找到 1 个" in page.count.text:done(false);return false
-					page.controls.like0.pressed.emit()
-					page.controls.like0.pressed.emit()
 					page.controls.row0.pressed.emit()
 					if g.ui.address_box.text!=entry.ip:done(false);return false
-					print("PASS visible room, filter, favorite and manual address")
+					print("PASS visible room and manual address")
 					ip=entry.ip
 					go(1,"UDP "+ip)
 					r.password="错误"
@@ -114,7 +100,6 @@ func _physics_process(dt):
 					r.event("vote",2)
 			4:
 				if g.me.team==0 and r.votes.size()==1:
-					g.comms.send("队友测试",true)
 					go(10,"same team")
 			10:
 				if elapsed>350:
@@ -124,12 +109,7 @@ func _physics_process(dt):
 			5:
 				if r.phase=="play" and g.map_id==2 and g.ui.page=="play":go(6,"map ack")
 			6:
-				if elapsed>150 and not g.comms.last.has(-42) and g.comms.history.any(func(row):return "你好全体" in row[0]):
-					g.comms.send("对方不可见",true,true)
-					g.comms.last[-42]=1
-				if elapsed>1400 and g.me and g.comms.pins.has(g.me.uid):
-					if g.comms.history.any(func(row):return "过快消息" in row[0]):done(false);return false
-					print("PASS chat all, team ping, throttle")
+				if elapsed>1400 and g.me:
 					g.leave()
 					go(7,"left")
 			7:

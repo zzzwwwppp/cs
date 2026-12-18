@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="跃港行动"
-config/version="2.7"
+config/version="2.8"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 config/icon="res://mark.svg"
@@ -10,6 +10,7 @@ boot_splash/bg_color=Color(0.036, 0.074, 0.136, 1)
 boot_splash/show_image=false
 
 [audio]
+driver/enable_input=false
 general/text_to_speech=true
 
 [display]

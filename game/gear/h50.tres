@@ -1,0 +1,33 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 4
+code = "h50"
+title = "H50"
+category = 0
+kind = 0
+pocket = 1
+capacity = 7
+reserve = 28
+power = 46
+interval = 0.34
+load_time = 1.74
+price = 730
+optics = PackedInt32Array()
+reach = 0.37
+distance = 68
+radius = 0
+duration = 0
+motion = 1.45
+speed = 0.98
+spread = 0.004
+recovery = 0.586
+switch_time = 0.25
+automatic = false
+team = -1
+accent = Color(0.92, 0.79, 0.58, 1)
+icon = "res://icons/h50.png"
+asset = "res://assets/hd/equipment/h50"

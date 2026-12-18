@@ -1,14 +1,13 @@
-"""Run two local ENet instances. --voice uses synthetic silence only."""
+"""Run two local ENet instances."""
 import subprocess, pathlib, sys, time
 root=pathlib.Path(__file__).resolve().parents[1]
 out=root/'.work'
 out.mkdir(exist_ok=True)
 exe=sys.argv[1] if len(sys.argv)>1 else 'godot'
 workers={}
-voice='--voice' in sys.argv
 def start(role):
     console=(out/(role+'.txt')).open('w',encoding='utf-8')
-    args=[exe,'--headless','--path',str(root/'game'),'--max-fps','60','--log-file',str(out/(role+'.log')),'--script','res://tests/voice23.gd' if voice else 'res://tests/room23.gd','--',role]
+    args=[exe,'--headless','--path',str(root/'game'),'--max-fps','60','--log-file',str(out/(role+'.log')),'--script','res://tests/room23.gd','--',role]
     workers[role]=subprocess.Popen(args,stdout=console,stderr=subprocess.STDOUT)
     console.close()
 def read(role):

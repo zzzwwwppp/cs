@@ -11,18 +11,19 @@ func build():
 	ico("signal",912,44,19,C.green)
 	txt("局域网",940,38,87,29,14,C.green)
 	line(1017,39,1,30)
-	image(data.portrait(g.contest.stats),1035,31,44,44,true)
-	btn("profile",g.nickname if g.nickname else "行动员",1083,34,89,38,null,5,"",15)
-	icon_button("settings",1189,31,"settings",func():u.do_action("settings"),44)
+	field(u.nick_box,1014,31,148,45)
+	u.nick_box.text=g.nickname
+	u.nick_box.placeholder_text="行动员昵称"
+	icon_button("heroes",1180,31,"hero",func():u.do_action("heroes"),45)
 	var list=VBoxContainer.new()
-	list.add_theme_constant_override("separation",5)
-	place(list,58,136,315,474)
-	var names=["开始游戏","局域网大厅","人机对战","单人训练","装备仓库","角色选择","个人资料","游戏设置","退出游戏"]
-	var ids=["start_page","join","robots","solo","inventory","heroes","profile_page","options","askquit"]
-	var icons=["play","lan","bots","solo","gear","hero","profile","settings","quit"]
-	for i in 9:
-		var h=63 if i==0 else 45
-		if i in [4,7]:
+	list.add_theme_constant_override("separation",12)
+	place(list,58,160,315,440)
+	var names=["开始游戏","局域网大厅","单人训练","游戏设置","退出游戏"]
+	var ids=["start_page","join","solo","options","askquit"]
+	var icons=["play","lan","solo","settings","quit"]
+	for i in ids.size():
+		var h=74 if i==0 else 58
+		if i==3:
 			var sep=HSeparator.new()
 			sep.add_theme_stylebox_override("separator",C.box(C.line))
 			sep.custom_minimum_size.y=8
@@ -50,7 +51,8 @@ func build():
 	txt("当前展示装备",995,607,137,25,13,C.muted)
 	turn(0)
 	line(48,672,1184)
-	txt("V 2.7",52,677,95,34,14,C.orange,0,true)
+	btn("style","角色与近战",58,559,200,48,func():u.do_action("heroes"),0,"hero")
+	txt("V 2.8",52,677,95,34,14,C.orange,0,true)
 	txt("本机  /  "+g.local_ip,150,677,380,34,14,C.muted)
 	ico("mouse",563,685,17,C.muted)
 	txt("拖动旋转    ·    滚轮缩放",591,677,310,34,14,C.muted)

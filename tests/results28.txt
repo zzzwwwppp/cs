@@ -1,0 +1,498 @@
+Port Shift V2.8 / 2026-12-18
+Selected test stdout, not full logs. Local addresses, chatless UI strings, platform certificate diagnostic and engine startup output omitted. See TEST_REPORT.md for conditions, staging and limitations.
+
+[base28.txt]
+BENCH 2.7 (1920, 1080) quality=2 peers=10 FPS=256.81 1pc_low=118.32 static_MiB=108.63->112.82 video_MiB=306.26 textures_MiB=269.12
+
+[finalbench28.txt]
+BENCH 2.8 (1920, 1080) quality=2 peers=10 FPS=245.36 1pc_low=46.04 static_MiB=108.76->113.98 video_MiB=361.02 textures_MiB=324.18
+
+[finalbench28b.txt]
+BENCH 2.8 (1920, 1080) quality=2 peers=10 FPS=222.51 1pc_low=28.84 static_MiB=109.18->115.62 video_MiB=373.08 textures_MiB=336.20
+
+[finalbench28c.txt]
+BENCH 2.8 (1920, 1080) quality=2 peers=10 FPS=222.71 1pc_low=99.78 static_MiB=108.84->113.72 video_MiB=361.09 textures_MiB=324.18
+
+[perf28a.txt]
+BENCH 2.8 (1920, 1080) quality=2 peers=10 FPS=244.41 1pc_low=110.72 static_MiB=109.79->112.31 video_MiB=360.90 textures_MiB=324.18
+
+[perf28b.txt]
+BENCH 2.8 (1920, 1080) quality=2 peers=10 FPS=234.80 1pc_low=110.85 static_MiB=109.71->112.90 video_MiB=361.54 textures_MiB=324.80
+
+[perf28c.txt]
+BENCH 2.8 (1920, 1080) quality=2 peers=10 FPS=259.87 1pc_low=118.75 static_MiB=111.04->113.40 video_MiB=372.90 textures_MiB=336.12
+
+[stress28b.txt]
+MEM start nodes=649 objects=3756.0 static_MiB=109.14 gpu_MiB=295.67
+MEM switch 100 nodes=656 objects=3920.0 static_MiB=110.17 gpu_MiB=398.65
+MEM switch 200 nodes=656 objects=3890.0 static_MiB=109.9 gpu_MiB=398.65
+MEM switch 300 nodes=656 objects=3897.0 static_MiB=109.95 gpu_MiB=398.65
+MEM switch 400 nodes=656 objects=3891.0 static_MiB=109.91 gpu_MiB=398.65
+MEM switch 500 nodes=656 objects=3893.0 static_MiB=109.92 gpu_MiB=398.65
+MEM settled nodes=649 objects=3881.0 static_MiB=109.84 gpu_MiB=398.27
+MEM map 5 nodes=649 objects=3884.0 static_MiB=114.45 gpu_MiB=402.27
+MEM map 10 nodes=649 objects=3884.0 static_MiB=114.44 gpu_MiB=402.27
+MEM map 15 nodes=649 objects=3884.0 static_MiB=114.43 gpu_MiB=402.27
+MEM map 20 nodes=649 objects=3884.0 static_MiB=114.44 gpu_MiB=402.27
+MEM restart 20 nodes=649 objects=3891.0 static_MiB=114.46 gpu_MiB=402.27
+MEM home nodes=572 objects=3593.0 static_MiB=115.32 gpu_MiB=437.17
+STRESS ERRORS 0
+
+[soak28.txt]
+BEGIN 9 bots 2026-12-18T14:20:57
+SAMPLE 0 matches=0 resets=0 nodes=406 mem=223.1 peak=223.2 score=[0, 0] phase=live ai_us=0
+SAMPLE 60 matches=3 resets=3 nodes=376 mem=238.5 peak=245.8 score=[4, 3] phase=live ai_us=525
+SAMPLE 120 matches=7 resets=7 nodes=363 mem=226.6 peak=246.1 score=[5, 3] phase=live ai_us=527
+SAMPLE 180 matches=11 resets=11 nodes=390 mem=239.3 peak=246.1 score=[1, 3] phase=live ai_us=534
+SAMPLE 240 matches=14 resets=14 nodes=384 mem=235.2 peak=246.1 score=[6, 5] phase=live ai_us=529
+SAMPLE 300 matches=18 resets=18 nodes=376 mem=238.6 peak=246.1 score=[5, 0] phase=live ai_us=525
+SAMPLE 360 matches=22 resets=22 nodes=363 mem=226.7 peak=246.2 score=[0, 0] phase=live ai_us=521
+SAMPLE 420 matches=25 resets=25 nodes=430 mem=232.1 peak=246.2 score=[3, 5] phase=live ai_us=518
+SAMPLE 480 matches=29 resets=29 nodes=384 mem=229.0 peak=246.2 score=[2, 0] phase=live ai_us=518
+SAMPLE 540 matches=33 resets=33 nodes=376 mem=238.7 peak=246.2 score=[0, 1] phase=live ai_us=518
+SAMPLE 600 matches=37 resets=37 nodes=363 mem=226.7 peak=246.2 score=[1, 1] phase=live ai_us=517
+SAMPLE 660 matches=41 resets=41 nodes=390 mem=239.4 peak=246.2 score=[3, 5] phase=live ai_us=516
+SAMPLE 720 matches=45 resets=45 nodes=406 mem=231.9 peak=246.2 score=[2, 4] phase=live ai_us=525
+SAMPLE 780 matches=49 resets=49 nodes=408 mem=235.4 peak=246.3 score=[5, 4] phase=live ai_us=523
+SAMPLE 840 matches=52 resets=52 nodes=363 mem=233.2 peak=246.3 score=[6, 5] phase=live ai_us=525
+SAMPLE 900 matches=56 resets=56 nodes=390 mem=239.5 peak=246.3 score=[5, 3] phase=live ai_us=524
+SAMPLE 960 matches=60 resets=60 nodes=406 mem=231.9 peak=246.3 score=[5, 4] phase=live ai_us=523
+SAMPLE 1020 matches=64 resets=64 nodes=408 mem=235.4 peak=246.3 score=[1, 4] phase=live ai_us=522
+SAMPLE 1080 matches=67 resets=67 nodes=363 mem=233.2 peak=246.3 score=[6, 5] phase=live ai_us=523
+SAMPLE 1140 matches=71 resets=71 nodes=390 mem=239.5 peak=246.3 score=[5, 3] phase=live ai_us=522
+SAMPLE 1200 matches=75 resets=75 nodes=406 mem=231.9 peak=246.3 score=[1, 5] phase=live ai_us=529
+SAMPLE 1260 matches=79 resets=79 nodes=408 mem=235.4 peak=246.3 score=[3, 0] phase=live ai_us=530
+SAMPLE 1320 matches=82 resets=82 nodes=363 mem=233.2 peak=246.3 score=[2, 6] phase=live ai_us=531
+SAMPLE 1380 matches=86 resets=86 nodes=390 mem=239.6 peak=246.3 score=[4, 5] phase=live ai_us=534
+SAMPLE 1440 matches=90 resets=90 nodes=406 mem=232.1 peak=246.3 score=[4, 1] phase=live ai_us=532
+SAMPLE 1500 matches=93 resets=93 nodes=376 mem=239.0 peak=246.6 score=[5, 6] phase=live ai_us=531
+SAMPLE 1560 matches=97 resets=97 nodes=363 mem=227.0 peak=246.6 score=[0, 0] phase=live ai_us=530
+SAMPLE 1620 matches=100 resets=100 nodes=430 mem=232.5 peak=246.6 score=[4, 6] phase=live ai_us=528
+SAMPLE 1680 matches=104 resets=104 nodes=384 mem=229.3 peak=246.6 score=[5, 4] phase=live ai_us=527
+SAMPLE 1740 matches=108 resets=108 nodes=376 mem=239.0 peak=246.6 score=[4, 5] phase=live ai_us=527
+SAMPLE 1800 matches=112 resets=112 nodes=363 mem=227.1 peak=246.6 score=[5, 3] phase=live ai_us=526
+SOAK DONE changes=151 seconds=1802.009 matches=112 players=10 peak=258564044
+
+[check28.txt]
+PASS rules28 warnings 0
+PASS registry28 warnings 0
+PASS classic24 warnings 0
+PASS personal24 warnings 0
+PASS zones24 warnings 0
+PASS flags24 warnings 0
+PASS rotation24 warnings 0
+PASS sites24 warnings 0
+PASS doors25 warnings 0
+PASS matrix24 warnings 0
+PASS round23 warnings 0
+PASS squad23 warnings 0
+PASS controls warnings 0
+PASS input23 warnings 0
+PASS poses23 warnings 0
+PASS audio23 warnings 0
+PASS solo warnings 0
+PASS items warnings 0
+PASS optics warnings 0
+PASS levels warnings 0
+PASS complete24 warnings 0
+21/21 completed. Logs in E:\cs\.work\check24
+
+[check24/complete24.log]
+PASS 1 team=[5, 13] leader=23 time=744 armored=true rounds=18
+PASS 2 team=[0, 0] leader=30 time=242 armored=false rounds=1
+PASS 3 team=[48, 200] leader=10 time=91 armored=false rounds=1
+PASS 4 team=[2, 3] leader=4 time=40 armored=false rounds=1
+PASS 5 team=[0, 0] leader=9 time=29 armored=false rounds=1
+PASS 0 team=[30, 26] leader=12 time=74 armored=false rounds=1
+COMPLETE ERRORS 0
+
+[check24/matrix24.log]
+MATRIX 0 hosted + 5 maps, cumulative errors 0
+MATRIX 1 hosted + 5 maps, cumulative errors 0
+MATRIX 2 hosted + 5 maps, cumulative errors 0
+MATRIX 3 hosted + 5 maps, cumulative errors 0
+MATRIX 4 hosted + 5 maps, cumulative errors 0
+MATRIX 5 hosted + 5 maps, cumulative errors 0
+RESTART nodes 326 -> 319 memory 322296331 -> 322295236
+MATRIX ERRORS 0
+
+[check24/squad23.log]
+PASS roster 1+9
+PASS connected 0
+PASS up 0 (19.41465, 2.400833, 1.449641)
+PASS down 0 (19.07772, 0.00084, 12.21066)
+PASS connected 1
+PASS up 1 (8.3, 2.900834, 1.475952)
+PASS down 1 (8.3, 0.000839, 11.28688)
+PASS tunnel 1 (-11.0, -3.499161, 2.407375)
+PASS connected 2
+PASS up 2 (3.65, 3.239531, 1.431545)
+PASS down 2 (3.65, 0.000839, 10.5799)
+PASS connected 3
+PASS up 3 (-10.0, 2.700828, 5.424627)
+PASS down 3 (-10.0, 0.000828, 15.57511)
+PASS connected 4
+PASS up 4 (4.099957, 3.679624, 1.402043)
+PASS down 4 (4.097845, 0.00084, 11.58433)
+PASS tunnel 4 (12.0, -3.499166, 2.407198)
+PASS respawn
+PASS round [28, 30] frames 4351
+BOT_US 435 recoveries 0
+PASS restart
+BOT ERRORS 0
+
+[check24/items.log]
+PASS equip 3
+PASS equip 4
+PASS equip 1
+PASS equip 5
+PASS equip 0
+PASS equip 6
+PASS equip 7
+PASS equip 8
+PASS equip 2
+PASS blade 9
+PASS blade 10
+PASS blade 11
+PASS worn
+PASS bundle
+PASS credit
+PASS helmet
+PASS bag limit
+PASS flying 13
+PASS impact 13
+PASS expired 13
+PASS flying 14
+PASS impact 14
+PASS flash
+PASS expired 14
+PASS flying 12
+PASS impact 12
+PASS expired 12
+PASS flying 15
+PASS impact 15
+PASS expired 15
+PASS flying 16
+PASS impact 16
+PASS expired 16
+PASS drop
+PASS take
+PASS no duplicate
+PASS empty throw return
+FIELD ERRORS 0
+
+[rules28.txt]
+PASS 1v1 fixed gear
+PASS fixed constraints
+PASS rules
+PASS arc hit once
+PASS heavy
+PASS wall blocks arc
+PASS pistol
+PASS random
+PASS infinite backup
+PASS defaults reset
+PASS shuffle
+PASS humans team
+PASS human shuffle
+RULES ERRORS 0
+
+[reg27on28.txt]
+PASS zones27 ZONES CHECKS 1085 ERRORS 0
+PASS damage27 DAMAGE CHECKS 32 ERRORS 0
+PASS feedback27 FEEDBACK 38 streams + merge/decay/occlusion/permissions ERRORS 0
+PASS blend27 BLEND 10 actions x 4 poses, 60 successive events ERRORS 0
+PASS impact27 SURFACES 444 solids, 11 effects x 4 qualities, normals, pool limits and expiry ERRORS 0
+PASS training27 TRAINING ERRORS 0
+2.7 failures []
+
+[review28.txt]
+Chinese voices 1
+PBR 48 instantiations / audio 60
+REVIEW ERRORS 0
+
+[lastgear28.txt]
+SAVED p9-first
+PBR p9 2048 true true true true
+SAVED p9-inspect
+SAVED p9-display
+SAVED h50-first
+PBR h50 2048 true true true true
+SAVED h50-inspect
+SAVED h50-display
+SAVED v9-first
+PBR v9 2048 true true true true
+SAVED v9-inspect
+SAVED v9-display
+SAVED k45-first
+PBR k45 2048 true true true true
+SAVED k45-inspect
+SAVED k45-display
+SAVED ar47-first
+PBR ar47 2048 true true true true
+SAVED ar47-inspect
+SAVED ar47-display
+SAVED mx4-first
+PBR mx4 2048 true true true true
+SAVED mx4-inspect
+SAVED mx4-display
+SAVED s56-first
+PBR s56 2048 true true true true
+SAVED s56-inspect
+SAVED s56-display
+SAVED sg12-first
+PBR sg12 2048 true true true true
+SAVED sg12-inspect
+SAVED sg12-display
+SAVED ax90-first
+PBR ax90 2048 true true true true
+SAVED ax90-inspect
+SAVED ax90-display
+SAVED scope
+SAVED tanto-first
+PBR tanto 2048 true true true true
+SAVED tanto-inspect
+SAVED fold-first
+PBR fold 2048 true true true true
+SAVED fold-inspect
+SAVED curve-first
+PBR curve 2048 true true true true
+SAVED curve-inspect
+SAVED armor
+SAVED throw
+SAVED tab
+SAVED p9-third
+SAVED h50-third
+SAVED v9-third
+SAVED k45-third
+SAVED ar47-third
+SAVED mx4-third
+SAVED s56-third
+SAVED sg12-third
+SAVED ax90-third
+SAVED tanto-third
+SAVED fold-third
+SAVED curve-third
+
+[demo.txt]
+SAVED join
+SAVED duel-live
+SAVED auto-armor
+SAVED end
+DEMO CLIENT [0, 2] winner=1 peers=2
+1099 frames at 30 FPS (movie length: 00:00:36:19), recorded in 00:00:22 (163% of real-time speed).
+
+[demo-host.txt]
+DEMO HOST [0, 2] winner=1
+
+[full28.txt]
+host 30 @ 135016
+ROUND_COMPLETE host
+client 30 @ 133260
+ROUND_COMPLETE client
+
+[room23.log]
+PASS host ready and bot vacated + client appearance
+PASS host loaded countdown
+PASS host bot refill + glass
+PASS host midgame join
+PASS host kick
+FINISHED host 5 play play 10
+PASS visible room and manual address
+PASS client UDP [LAN]
+PASS client bad password rejected
+PASS client bad version rejected
+PASS client authenticated mixed lobby + host appearance
+PASS client same team
+PASS client team and vote
+PASS client map ack
+PASS client left
+PASS client reconnect
+PASS client late state + broken pane
+FINISHED client 9 home play 0
+
+[sync.log]
+PASS host zone plus drop
+PASS host remote optic + cost
+PASS host two requests one owner
+PASS host map cleared
+FINISHED host
+PASS client initial map and economy
+PASS client client balance
+PASS client replicated smoke, armor and pickup
+PASS client switch neon and reset
+PASS client second switch and basic kit
+FINISHED client
+PASS extra0 initial map and economy
+PASS extra0 replicated smoke, armor and pickup
+PASS extra0 switch neon and reset
+PASS extra0 second switch and basic kit
+FINISHED extra0
+
+[lan.log]
+PASS host room creation
+PASS host initial host
+PASS host client pulse defeated host
+PASS host 24 delayed ENet duplicates injected
+PASS host 3s respawn 3000
+PASS host new spawn
+PASS host ten peers balanced
+PASS host disconnect removal
+PASS host equipment, crouch, position, pitch
+PASS host end at 30
+FINISHED host
+PASS client client team and roster
+PASS client authoritative KO and ammo
+PASS client reload and roster
+PASS client dedup delayed feedback
+PASS client result synced
+PASS client rematch synced
+PASS client host left
+FINISHED client
+PASS extra0 late join score
+FINISHED extra0
+PASS extra1 late join score
+FINISHED extra1
+PASS extra2 late join score
+FINISHED extra2
+PASS extra3 late join score
+FINISHED extra3
+PASS extra4 late join score
+FINISHED extra4
+PASS extra5 late join score
+FINISHED extra5
+PASS extra6 late join score
+FINISHED extra6
+PASS extra7 late join score
+FINISHED extra7
+
+[network24.log]
+PASS step 1 stage 0 kind 1 phase waiting map 0
+PASS step 2 stage 1 kind 1 phase live map 1
+PASS step 3 stage 1 kind 1 phase live map 1
+PASS step 4 stage 1 kind 3 phase live map 1
+PASS step 5 stage 2 kind 3 phase live map 1
+PASS step 6 stage 2 kind 4 phase live map 1
+PASS step 7 stage 3 kind 4 phase live map 1
+PASS step 8 stage 3 kind 4 phase live map 1
+PASS step 9 stage 4 kind 4 phase live map 4
+FINISHED 9 phase live
+PASS step 1 stage 0 kind 1 phase waiting map 0
+PASS step 2 stage 1 kind 1 phase buy map 1
+PASS synchronized door
+PASS step 3 stage 1 kind 1 phase live map 1
+PASS step 4 stage 1 kind 1 phase live map 1
+PASS synchronized ABC
+PASS step 5 stage 2 kind 3 phase live map 1
+PASS synchronized flags
+PASS step 6 stage 3 kind 4 phase live map 1
+FINISHED 6 phase live
+
+[recovery28.log]
+FINISHED 4 roster=[1, -1, -2, -5] page=play
+RESTORED 1284830361 -> 1414587979 ammo=19 stats=437 reconnect_screen=true
+FINISHED 3 roster=[] page=home
+ONE WAY 55ms, total 344 dropped 10 blackout 80
+
+[check24/registry28.log]
+REGISTRY ["ar47", "v9", "ax90", "p9", "h50", "k45", "mx4", "s56", "sg12", "tanto", "fold", "curve", "blast", "smoke", "flash", "heat", "decoy", "vest", "helmet", "bundle"] ERRORS 0
+
+[check24/optics.log]
+OPTICS ERRORS 0
+
+[check24/controls.log]
+PASS open B
+PASS equip and close
+PASS inspect
+PASS cancel inspection
+PASS sprint cleared
+PASS hold wheel
+PASS wheel pocket
+PASS previous
+PASS G drop
+PASS E take
+PASS throwable pocket
+PASS empty objective slot
+PASS free loadout respawn
+PASS quality 0
+PASS quality 1
+PASS quality 2
+PASS quality 3
+PASS exit reset
+PASS elimination reward
+CONTROLS ERRORS 0
+
+[check24/doors25.log]
+SWITCH 1 MAP 1 errors 0
+SWITCH 2 MAP 2 errors 0
+SWITCH 3 MAP 3 errors 0
+SWITCH 4 MAP 4 errors 0
+SWITCH 5 MAP 0 errors 0
+SWITCH 6 MAP 1 errors 0
+SWITCH 7 MAP 2 errors 0
+SWITCH 8 MAP 3 errors 0
+SWITCH 9 MAP 4 errors 0
+SWITCH 10 MAP 0 errors 0
+SWITCH 11 MAP 1 errors 0
+SWITCH 12 MAP 2 errors 0
+SWITCH 13 MAP 3 errors 0
+SWITCH 14 MAP 4 errors 0
+SWITCH 15 MAP 0 errors 0
+SWITCH 16 MAP 1 errors 0
+SWITCH 17 MAP 2 errors 0
+SWITCH 18 MAP 3 errors 0
+SWITCH 19 MAP 4 errors 0
+SWITCH 20 MAP 0 errors 0
+DOORS ERRORS 0
+
+[check24/classic24.log]
+PASS freeze
+PASS buy
+PASS refund
+PASS insufficient
+PASS live
+PASS equal
+PASS team damage off
+PASS team-only after 3s
+PASS cycle
+PASS follow living
+PASS survivors
+PASS round payout
+PASS bots ready after rebuy
+PASS restored
+PASS health tiebreak
+PASS timeout
+PASS half
+PASS swap economy
+PASS overtime
+PASS need margin
+PASS final
+PASS free rebuy on respawn
+CLASSIC ERRORS 0
+
+[check24/levels.log]
+MAP ERRORS 0
+
+[release28.ps1 run 1]
+V28_UI screens=9 icons=20
+V28_COMBAT head=0 absorbed=25 life_loss=53 assets=true
+V28_START players=10 map=0 page=play
+V28_RESULT score=[30, 26] winner=0 page=end seconds=70.7666666666639
+V28_RESTART ok=true players=10 score=[0, 0]
+V28_MAP 0 slots=15 textures=84 ok=true
+V28_MAP 1 slots=15 textures=90 ok=true
+V28_MAP 2 slots=11 textures=60 ok=true
+V28_MAP 3 slots=13 textures=66 ok=true
+V28_MAP 4 slots=13 textures=72 ok=true
+
+[release28.ps1 run 2]
+V28_UI screens=9 icons=20
+V28_COMBAT head=0 absorbed=25 life_loss=53 assets=true
+V28_START players=10 map=0 page=play
+V28_RESULT score=[29, 30] winner=1 page=end seconds=86.2999999999964
+V28_RESTART ok=true players=10 score=[0, 0]
+V28_MAP 0 slots=15 textures=84 ok=true
+V28_MAP 1 slots=15 textures=90 ok=true
+V28_MAP 2 slots=11 textures=60 ok=true
+V28_MAP 3 slots=13 textures=66 ok=true
+V28_MAP 4 slots=13 textures=72 ok=true

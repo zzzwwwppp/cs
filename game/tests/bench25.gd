@@ -6,7 +6,6 @@ func run():
 	var g=load("res://main.tscn").instantiate()
 	root.add_child(g)
 	g.options.speech=0
-	g.options.voice=0
 	g.squad.rng.seed=230
 	g.skirmish(9,1)
 	Engine.max_fps=0

@@ -13,7 +13,7 @@ const PORT := 27816
 const LIMIT := 10
 const GOAL := 30
 const RESPAWN := 3.0
-var comms=preload("res://scripts/comms.gd").new()
+var link=preload("res://scripts/systems/reconnect.gd").new()
 var contest=preload("res://scripts/systems/round_manager.gd").new()
 var room=preload("res://scripts/room.gd").new()
 var squad=preload("res://scripts/squad.gd").new()
@@ -42,6 +42,8 @@ var sequence := 0
 var last_seen := -1
 var next_life := 0
 var jump := false
+const Weapon=preload("res://scripts/equipment/weapon_controller.gd")
+var heavy_tap=false
 var tap := false
 var mouse_grace := 0.0
 var input_time := 0.0
@@ -61,6 +63,8 @@ func _ready() -> void:
 	add_child(arena)
 	add_child(sound)
 	add_child(effects)
+	if DisplayServer.get_name()!="headless":
+		for id in DB.THROWS:DB.Spec.cached(DB.item(id).asset)
 	field.name = "Field"
 	field.game = self
 	add_child(field)
@@ -88,7 +92,6 @@ func _ready() -> void:
 	add_child(ui)
 	if not cfg.get_value("prefs","full",false) and DisplayServer.get_name()!="headless" and ui.state.resolution in range(9) and not "--resolution" in OS.get_cmdline_args():
 		DisplayServer.window_set_size(preload("res://ui/settings/options.gd").SIZES[ui.state.resolution])
-	comms.setup(self)
 	ui.open("home")
 	if OS.get_cmdline_user_args().has("--offline-check"):
 		var check=preload("res://scripts/systems/release_check.gd").new()
@@ -153,13 +156,13 @@ func skirmish(number:int,difficulty:int):
 	squad.level=clampi(difficulty,0,3)
 	start_host(true)
 	squad.resize(clampi(number,1,9))
+	room.balance()
 	contest.begin()
 	ui.notice("人机对战   /   "+squad.LEVELS[squad.level]+"   /   "+contest.cfg.NAMES[contest.cfg.kind])
 
 func start_host(practice: bool) -> void:
-	contest.free_economy=economy
-	if contest.cfg.kind==5:economy=false
-	if contest.cfg.kind==1:economy=true
+	contest.cfg.normalize()
+	economy=contest.cfg.kind==1 and not contest.cfg.free
 	if not practice:
 		var peer := ENetMultiplayerPeer.new()
 		var err := peer.create_server(PORT, LIMIT - 1)
@@ -178,13 +181,14 @@ func start_host(practice: bool) -> void:
 	if not room.enabled and not squad.offline:contest.begin()
 	_ui_play()
 
-func join_room(address: String) -> void:
+func join_room(address: String,port:int=PORT) -> void:
 	var ip := address.strip_edges()
 	if not ip.is_valid_ip_address() or ip.contains(":"):
 		ui.notice("请输入房主的 IPv4 地址")
 		return
 	var peer := ENetMultiplayerPeer.new()
-	if peer.create_client(ip,PORT) != OK:
+	if not link.deadline:link.start(ip,port,room.password)
+	if peer.create_client(ip,port) != OK:
 		ui.notice("无法建立连接，请检查地址和网络")
 		return
 	multiplayer.multiplayer_peer = peer
@@ -194,22 +198,45 @@ func join_room(address: String) -> void:
 	ui.open("connecting")
 
 func _connected() -> void:
-	introduce.rpc_id(1,nickname,ui.state.actor%2,bool(options.voice))
+	introduce.rpc_id(1,nickname,ui.state.actor%2,ui.state.knife,link.token)
 
 func _lost() -> void:
-	leave("房主已关闭房间或网络连接中断")
+	if server or not (active or waiting>0):return
+	if link.token and (active or link.deadline):link.retry(self)
+	else:leave("房主已关闭房间或网络连接中断")
 
 func _failed() -> void:
-	leave("连接失败，请检查 IP、房间人数和防火墙")
+	if link.deadline:link.retry(self)
+	elif waiting>0:leave("连接失败，请检查 IP、房间人数和防火墙")
 
-func leave(message := "") -> void:
+@rpc("authority","call_remote","reliable")
+func closed():
+	link.clear()
+	leave.call_deferred("房主已关闭房间")
+@rpc("any_peer","call_remote","reliable")
+func depart():
+	if server:link.sessions.erase(multiplayer.get_remote_sender_id())
+func close_room():
+	if not server and active:
+		depart.rpc_id(1)
+		multiplayer.multiplayer_peer.host.flush()
+	if not server or solo or not active or not multiplayer.get_peers().size():
+		leave()
+		return
+	# Let the explicit shutdown reach clients before tearing down ENet.
+	var transport=multiplayer.multiplayer_peer
+	closed.rpc()
+	transport.host.flush()
+	await get_tree().create_timer(.2).timeout
+	if server and multiplayer.multiplayer_peer==transport:leave()
+func leave(message := "",keep_link:=false) -> void:
+	if not keep_link:link.clear()
 	if active or waiting > 0:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	damage_rules.reset()
 	hitboxes.clear()
 	contest.reset()
-	comms.clear()
 	room.reset()
 	ui.pass_box.clear()
 	squad.clear()
@@ -238,10 +265,12 @@ func leave(message := "") -> void:
 
 func _left(id: int) -> void:
 	if server and players.has(id):
+		link.park(self,id)
 		disappear(id)
 		room.departed(id)
 		_announce_left.call_deferred(id)
-		squad.fill.call_deferred()
+		if contest.cfg.auto_fill:squad.fill.call_deferred()
+		else:squad.desired=players.size()
 		room.publish.call_deferred()
 
 func _announce_left(id: int) -> void:
@@ -253,27 +282,26 @@ func disappear(id: int) -> void:
 	if players.has(id):
 		var p: Pilot = players[id]
 		contest.drop(p)
-		comms.forget(id)
-		if id>0:
-			comms.append(p.nick+" 已离开")
-			ui.notice(p.nick+" 已离开")
+		ui.notice(p.nick+" 已离开")
 		players.erase(id)
 		p.queue_free()
 
 @rpc("any_peer","call_remote","reliable")
-func introduce(title: String,appearance:int=0,radio:bool=false) -> void:
+func introduce(title: String,appearance:int=0,blade:int=DB.TANTO,key:String="") -> void:
 	if not server:
 		return
 	var id := multiplayer.get_remote_sender_id()
-	if id<=1 or room.blocked.has(id):return
-	if room.enabled and room.phase!="room" and (victor>=0 or not contest.cfg.join):
+	if id<=1 or room.blocked.has(id) or key.length()!=32 or not key.is_valid_hex_number() or key in link.sessions.values():return
+	if room.enabled and room.phase!="room" and (victor>=0 or not contest.cfg.join and not link.proofs.has(id)):
 		room.expel.rpc_id(id)
 		return
 	if not players.has(id):squad.vacancy()
 	if players.size() < contest.cfg.cap and not players.has(id):
-		_register_player(id,title,appearance,radio)
-		squad.fill()
-		room.joined(id)
+		var saved=link.claim(id,key)
+		_register_player(id,saved.get("nick",title),saved.get("actor",appearance),saved.get("blade",blade),saved)
+		if contest.cfg.auto_fill:squad.fill()
+		room.joined(id,saved.get("ready",false))
+		if saved:contest.announce(players[id].nick+" 已重新连接")
 
 @rpc("authority","call_remote","reliable")
 func rules(paid: bool, seconds: int, bonus: int, level: int, round_id: int) -> void:
@@ -292,10 +320,10 @@ func rules(paid: bool, seconds: int, bonus: int, level: int, round_id: int) -> v
 	buy_seconds=seconds
 	reward=bonus
 
-func _register_player(id: int, title: String,appearance:int=0,radio:bool=false) -> void:
+func _register_player(id: int, title: String,appearance:int=0,blade:int=DB.TANTO,saved:Dictionary={}) -> void:
 	if id==1:
 		appearance=ui.state.actor%2
-		radio=bool(options.voice)
+		blade=ui.state.knife
 	if id!=1: rules.rpc_id(id,economy,buy_seconds,reward,map_id,stage)
 	var counts := [0,0]
 	var names := []
@@ -303,8 +331,8 @@ func _register_player(id: int, title: String,appearance:int=0,radio:bool=false) 
 		if not contest.observers.has(p.uid):counts[p.team] += 1
 		names.append(p.nick)
 		if id != 1:
-			appear.rpc_id(id,p.uid,p.nick,p.team,p.position,p.life,p.variant,p.voice_enabled)
-	var side := 0 if counts[0] <= counts[1] else 1
+			appear.rpc_id(id,p.uid,p.nick,p.team,p.position,p.life,p.variant,p.knife)
+	var side := 0 if contest.cfg.party==2 or counts[0] <= counts[1] else 1
 	var label := title.strip_edges().replace("\n","").replace("\r","").replace("\t","").left(10)
 	if label.is_empty():
 		label = "领航员" if id == 1 else "队员"
@@ -313,12 +341,16 @@ func _register_player(id: int, title: String,appearance:int=0,radio:bool=false) 
 	while names.has(label):
 		label = base.left(8) + str(n)
 		n += 1
+	if saved and contest.cfg.party!=2:side=saved.team
 	var pos := spawn_point(side,counts[side])
 	next_life += 1
-	appear(id,label,side,pos,next_life,appearance,radio)
+	if saved and saved.stage==stage and saved.epoch==contest.epoch and room.phase=="play" and saved.round==contest.state.round:pos=saved.values.position
+	appear(id,label,side,pos,next_life,appearance,blade)
 	if not solo and id != 1:
-		appear.rpc(id,label,side,pos,next_life,appearance,radio)
-		contest.join(players[id])
+		appear.rpc(id,label,side,pos,next_life,appearance,blade)
+		if not saved or not link.restore(self,players[id],saved):
+			contest.join(players[id])
+			if players[id].hp>0:contest.cfg.apply_kit(players[id])
 		contest.share()
 		field.share(id)
 		supply(players[id])
@@ -338,14 +370,14 @@ func spawn_point(side: int, order: int) -> Vector3:
 	return Vector3(0,0.08,26*signum)
 
 @rpc("authority","call_remote","reliable")
-func appear(id: int, title: String, side: int, pos: Vector3, life: int,appearance:int=-1,radio:bool=false) -> void:
+func appear(id: int, title: String, side: int, pos: Vector3, life: int,appearance:int=-1,blade:int=DB.TANTO) -> void:
 	if players.has(id):
 		return
 	var p := Pilot.new()
 	add_child(p)
 	players[id] = p
 	p.variant=posmod(id,2) if appearance<0 else clampi(appearance,0,1)
-	p.voice_enabled=radio
+	p.knife=blade if blade in DB.KNIVES else DB.TANTO
 	p.visual=ui.state
 	p.init(id,title,side,id==multiplayer.get_unique_id())
 	p.spawn(pos,life,0.0)
@@ -355,11 +387,11 @@ func appear(id: int, title: String, side: int, pos: Vector3, life: int,appearanc
 		apply_camera()
 		if not server:
 			waiting = 0
+			link.deadline=0
 			active = true
 			arena.mode(false,false)
 			_ui_play()
-	elif active and id>0:
-		comms.append(title+" 加入了"+["红队","蓝队"][side])
+	elif active:
 		ui.notice(title+" 加入了"+["红队","蓝队"][side])
 
 func _ui_play() -> void:
@@ -372,6 +404,7 @@ func _ui_play() -> void:
 	ui.notice("练习模式   /   击中蓝色训练靶" if solo and not squad.offline else contest.cfg.NAMES[contest.cfg.kind]+"    /    "+contest.cfg.summary())
 	jump = false
 	tap = false
+	heavy_tap=false
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and active and ui.page == "play" and DisplayServer.get_name()!="headless":
@@ -394,16 +427,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if active and ui.page=="play" and event is InputEventKey and event.pressed and not event.echo:
 		if training.key(self,key):return
-		if key in [KEY_U,KEY_Y]:
-			comms.begin(key==KEY_U)
-			return
-		if key==KEY_C:
-			ui.open("wheel")
-			return
 	if not active or ui.page!="play" or me.hp<=0 or not contest.fighting():
 		return
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
-		aim_input(event.pressed)
+		if me.spec.melee() and event.pressed:heavy_tap=true;tap=true
+		else:aim_input(event.pressed)
 	if event is InputEventMouseMotion:
 		if mouse_grace>0: return
 		var factor := sensitivity
@@ -420,11 +448,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			me.aim = 3-me.aim
 		else:
 			var stride := 1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1
-			for n in range(1,6):
-				var choice: int = me.pack[posmod(me.spec.pocket+stride*n,5)]
-				if choice>=0:
-					action(choice)
-					break
+			action(DB.wheel(me,stride))
 	if event is InputEventKey and event.pressed and not event.echo:
 		match key:
 			KEY_SPACE: jump = true
@@ -432,21 +456,29 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F:
 				if me.reload_left<=0:
 					me.cancel_aim()
+					me.inspect_style=randi()%2
 					me.inspect = 1.6
-			KEY_Q: action(me.previous)
+			KEY_Q: action(me.previous if DB.held(me,me.previous) else me.fallback())
 			KEY_G: action(31)
 			KEY_E:
 				var action_target=interaction.pick(self,me)
 				if action_target:action(action_target[0],action_target[1])
-			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5:
-				var index: int = me.pack[key-KEY_1]
+			KEY_5:
+				if carrying_flag(me):
+					var home=contest.sites.bases[me.team]
+					ui.notice("携带旗帜   /   返回己方基地   %d 米"%roundi(me.position.distance_to(home)))
+			KEY_1,KEY_2,KEY_3,KEY_4:
+				var index: int = DB.next_throw(me) if key==KEY_4 else me.pack[key-KEY_1]
 				if index>=0: action(index)
 				else: ui.notice("空栏位   /   按 B 选择装备")
 
+func carrying_flag(p):
+	return contest.cfg.kind==4 and contest.state.has("flags") and contest.state.flags.size()==2 and contest.state.flags[1-p.team].carrier==p.uid
 func action(command: int, object_id: int=-1) -> void:
-	if me.aim: sound.play("unzoom")
-	me.cancel_aim()
-	me.inspect = 0
+	if command-100 not in DB.GUARDS:
+		if me.aim: sound.play("unzoom")
+		me.cancel_aim()
+		me.inspect = 0
 	if server:
 		_equip(me,command,object_id)
 	else:
@@ -464,101 +496,132 @@ func supply(p: Pilot, message: String="", cue: String="") -> void:
 	if p.uid<0:return
 	if p.mine:
 		contest.bank.local_event(cue,p.pack)
-		if message: ui.notice(message)
-		if cue: sound.play('buy' if cue=='refund' else cue)
-	else:
-		stock.rpc_id(p.uid,p.pack,p.ammo,p.cash,p.preferred,message,cue)
+		if message:ui.notice(message)
+		if cue:sound.play("buy" if cue=="refund" else cue)
+	elif multiplayer.get_peers().has(p.uid):
+		stock.rpc_id(p.uid,p.pack,p.ammo,p.spares,p.cash,p.preferred,p.armor,p.helmet,p.slot,message,cue)
 
 @rpc("authority","call_remote","reliable")
-func stock(pack: Array, ammo: Array, balance: int, chosen: int, message: String, cue: String) -> void:
-	if not me: return
+func stock(pack:Array,ammo:Array,spares:Array,balance:int,chosen:int,vest:int,head:int,current:int,message:String,cue:String):
+	if not me:return
 	me.pack=pack
+	me.knife=pack[2]
 	me.ammo=ammo
+	me.spares=spares
 	me.cash=balance
 	me.preferred=chosen
+	me.armor=vest
+	me.helmet=head
+	me.set_tool(current)
 	contest.bank.local_event(cue,pack)
-	if message: ui.notice(message)
-	if cue: sound.play('buy' if cue=='refund' else cue)
+	if message:ui.notice(message)
+	if cue:sound.play("buy" if cue=="refund" else cue)
 
 func _equip(p: Pilot, command: int, object_id: int=-1) -> void:
-	if p.hp<=0 or victor>=0 or contest.paused:return
+	if not server or p.hp<=0 or victor>=0 or contest.paused or contest.observers.has(p.uid):return
 	if not contest.fighting() and (contest.state.phase!="buy" or command in [30,31,32]):return
 	if command==41:
 		arena.climate.operate(self,p,object_id)
 		return
-	if contest.cfg.kind==5 and command!=30:return
 	if command==40:
 		contest.bank.refund(p)
 		return
 	if command==30:
-		if p.slot<15 and p.reload_left<=0 and p.ammo[p.slot]<p.spec.capacity:
+		if p.spec.firearm() and p.reload_left<=0 and p.ammo[p.slot]<p.spec.capacity:
+			if not p.spares[p.slot] and not contest.cfg.infinite_ammo:return
 			p.cancel_aim()
-			p.reload_left = p.spec.load_time
-			if p.mine: sound.play("reload")
+			p.inspect=0.
+			p.reload_left=p.spec.load_time
+			if p.mine:sound.weapon(p.spec,"reload")
 		return
+	if (contest.cfg.kind==5 or contest.cfg.loadout!=0) and command in [31,32]:return
+	var note=""
+	var cue=""
 	if command==31:
-		if p.slot==22 or p.ammo[p.slot]<=0 and p.slot>=15 or not field.drop(p): return
-		p.pack[p.spec.pocket]=-1
+		if p.spec.melee() or not field.drop(p):return
 		p.ammo[p.slot]=0
+		p.spares[p.slot]=0
+		p.pack[p.spec.pocket]=DB.next_throw(p) if p.slot in DB.THROWS else -1
 		p.preferred=p.fallback()
 		command=p.preferred
-		supply(p,"装备已丢弃")
+		note="装备已丢弃"
 	elif command==32:
 		if object_id<0 or object_id!=field.nearest(p) or not field.entries.has(object_id):
 			supply(p,"附近没有可拾取的装备")
 			return
-		var e: Dictionary = field.entries[object_id]
+		var e: Dictionary=field.entries[object_id]
 		command=e.id
+		var item=DB.item(command)
+		if not contest.bank.allowed(p,command) or item.passive():return
+		if command in DB.THROWS:
+			if p.ammo[command]+e.count>item.capacity or DB.count(p)+e.count>DB.BAG_LIMIT:
+				supply(p,"投掷道具已满")
+				return
+			p.ammo[command]+=e.count
+		else:
+			if p.pack[item.pocket]>=0 and not field.drop(p,p.pack[item.pocket]):return
+			p.ammo[command]=e.count
+			p.spares[command]=e.spares
 		field.remove(object_id)
-		p.pack[DB.item(command).pocket]=command
-		p.ammo[command]=e.count
-		supply(p,"已拾取  "+DB.item(command).title,"pickup")
-	elif command>=100 and command<100+DB.KIT.size():
+		p.pack[item.pocket]=command
+		note="已拾取  "+item.title
+		cue="pickup"
+	elif command>=100:
 		command-=100
-		var item := DB.item(command)
+		if not DB.valid(command):return
+		var item=DB.item(command)
+		var old=p.pack[item.pocket] if item.pocket>=0 else -1
 		if not contest.bank.buy(p,command):return
-		supply(p,"已装备  "+item.title,"buy")
-	if command not in p.pack or command<0: return
-	if command<15: p.preferred=command
+		if item.passive():
+			supply(p,"已穿戴  "+item.title,"buy")
+			return
+		if command in DB.THROWS:
+			supply(p,"已入包  "+item.title,"buy")
+			return
+		note="已装备  "+item.title
+		if old>=0:note+="  ·  已替换 "+DB.item(old).title
+		cue="buy"
+	if not DB.held(p,command):return
+	if command in DB.THROWS:p.pack[3]=command
+	elif DB.item(command).firearm():p.preferred=command
 	if command!=p.slot:
-		p.reload_left = 0
 		p.set_tool(command)
-		p.cooldown = maxf(p.cooldown,0.23)
-		if p.mine: sound.play("switch")
+		p.cooldown=maxf(p.cooldown,p.spec.switch_time)
+		if p.mine:sound.weapon(p.spec,"switch")
+	if note or command in DB.THROWS:supply(p,note,cue)
 
 func use_item(p: Pilot) -> void:
-	if p.ammo[p.slot]<=0: return
-	match p.slot:
-		15,16,17,18,19: field.toss(p)
-		20:
-			if p.armor>=p.spec.power: return
-			p.armor=p.spec.power
-		21:
-			if p.helmet>=p.spec.power: return
-			p.helmet=p.spec.power
-		23:
-			if p.hp>=100: return
-			p.hp=mini(100,p.hp+p.spec.power)
-		_: return
+	if p.slot not in DB.THROWS or p.ammo[p.slot]<=0:return
+	field.toss(p)
 	p.ammo[p.slot]-=1
 	p.cooldown=p.spec.interval
 	p.protection=0
 	p.use_time=.48
 	p.inspect=0
-	supply(p,"使用  "+p.spec.title,"switch")
+	var label=p.spec.title
+	if not p.ammo[p.slot]:
+		p.pack[3]=DB.next_throw(p)
+		p.set_tool(p.return_slot if DB.held(p,p.return_slot) else p.fallback())
+		p.use_time=.38
+	supply(p,"投出  "+label,"switch")
 
-func predict_input(p):
-	if p.predict_left>0 or p.hp<=0 or p.reload_left>0 or p.slot>=15 and p.slot!=22:return
-	p.inspect=0
-	if p.ammo[p.slot]<=0:
-		sound.combat.play(sound,"empty")
+func predict_input(p,heavy=false):
+	if p.predict_left>0 or p.hp<=0 or p.reload_left>0:return
+	if p.slot in DB.THROWS:
+		p.use_time=.48
+		p.predict_left=p.spec.interval
 		return
-	p.predict_left=p.spec.interval
-	p.recoil=1.
-	if p.slot==22:p.use_time=.45
-	sound.play("pulse"+str(p.slot))
-
+	if p.spec.firearm() and p.ammo[p.slot]<=0:
+		sound.weapon(p.spec,"empty")
+		p.predict_left=.38
+		ui.notice("弹匣已空" if p.spares[p.slot] else "备用弹药不足")
+		return
+	heavy=heavy and p.spec.melee()
+	p.predict_left=p.spec.heavy_delay if heavy else p.spec.interval
+	Weapon.animate(p,heavy)
+	sound.weapon(p.spec,"heavy" if heavy else "fire")
 func _physics_process(dt: float) -> void:
+	link.tick(self)
 	if waiting>0:
 		if waiting<=dt:
 			_failed()
@@ -569,9 +632,12 @@ func _physics_process(dt: float) -> void:
 	contest.tick(dt)
 	if contest.paused or victor>=0:
 		jump=false
+		heavy_tap=false
 		tap=false
 		return
 	if not contest.fighting():
+		tap=false
+		heavy_tap=false
 		if server and not solo and squad.human_count()>1:
 			net_time-=dt
 			if net_time<=0:
@@ -593,23 +659,24 @@ func _physics_process(dt: float) -> void:
 	var controls: bool = ui.page == "play"
 	if me.hp>0:
 		if me.position.y < -4.2: me.position=spawn_point(me.team,0)
-		contest.stats.track(me,dt)
+		me.gravity=12. if contest.cfg.low_gravity else 22.
 		me.walk(dt,controls,jump)
-		var pressed := controls and (tap or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
+		var pressed := controls and (tap or me.spec.automatic and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 		if server:
 			if pressed:
-				_fire(me)
+				_fire(me,heavy_tap)
 		else:
 			me.predict_left=maxf(0.,me.predict_left-dt)
 			input_time -= dt
 			if input_time<=0.0 or tap:
 				input_time = 1.0/30
 				serial+=1
-				if pressed:predict_input(me)
+				if pressed:predict_input(me,heavy_tap)
 				motion.rpc_id(1,me.life,me.position,me.rotation.y,me.pitch,me.duck,me.speed,pressed and not tap,me.aim,serial,me.inspect)
-				if tap and controls:single.rpc_id(1,me.life,serial,me.slot)
+				if tap and controls:single.rpc_id(1,me.life,serial,me.slot,me.position,me.rotation.y,me.pitch,me.duck,me.speed,me.aim,heavy_tap)
 	jump = false
 	tap = false
+	heavy_tap=false
 	if server and not solo and squad.human_count()>1 and victor<0:
 		net_time -= dt
 		if net_time<=0.0:
@@ -633,7 +700,11 @@ func _tick_status(p: Pilot, dt: float) -> void:
 	if p.reload_left>0:
 		p.reload_left = maxf(0,p.reload_left-dt)
 		if p.reload_left==0:
-			p.ammo[p.slot] = p.spec.capacity
+			var missing=p.spec.capacity-p.ammo[p.slot]
+			var take=missing if contest.cfg.infinite_ammo else mini(missing,p.spares[p.slot])
+			p.ammo[p.slot]+=take
+			if not contest.cfg.infinite_ammo:p.spares[p.slot]-=take
+			supply(p)
 
 func _process(dt: float) -> void:
 	mouse_grace=maxf(0,mouse_grace-dt)
@@ -655,49 +726,61 @@ func motion(life: int, pos: Vector3, yaw: float, tilt: float, low: bool, pace: f
 		return
 	p.pose(pos,yaw,clampf(tilt,-1.46,1.46),low,clampf(pace,0,9))
 	p.aim = clampi(sight,0,p.spec.optics.size()) if p.allow_aim() else 0
-	if pressed:
+	if pressed and p.spec.automatic:
 		_fire(p)
 
 # One-off clicks use a reliable ordered stream. Movement never waits for retransmits.
 @rpc("any_peer","call_remote","reliable",5)
-func single(life:int,seq:int,slot:int):
+func single(life:int,seq:int,slot:int,pos:Vector3,yaw:float,tilt:float,low:bool,pace:float,sight:int,heavy:bool):
 	if not server or not contest.fighting():return
 	var p=players.get(multiplayer.get_remote_sender_id())
-	if p and p.life==life and seq>p.last_click and p.slot==slot:
-		p.last_click=seq
-		_fire(p)
-
-func _fire(p: Pilot) -> void:
+	if not p or p.life!=life or seq<=p.last_click or seq<=p.last_order or p.slot!=slot:return
+	if not pos.is_finite() or not is_finite(yaw+tilt+pace) or p.position.distance_squared_to(pos)>4.:return
+	p.last_click=seq
+	var eye=p.eye()
+	if not sound.blocked(eye,pos+Vector3.UP*p.eye_y):eye=pos+Vector3.UP*p.eye_y
+	var direction=-Basis.from_euler(Vector3(clampf(tilt,-1.46,1.46),yaw,0.)).z
+	_fire(p,heavy,[eye,direction,clampf(pace,0,10.),low,clampi(sight,0,p.spec.optics.size())])
+func _fire(p: Pilot,heavy=false,view=null) -> void:
 	if not server or not contest.fighting() or p.hp<=0 or p.cooldown>0 or p.reload_left>0 or victor>=0:
 		return
 	var i := p.slot
 	p.inspect=0
-	if i>=15 and i!=22:
+	if i in DB.THROWS:
 		use_item(p)
 		return
-	if p.ammo[i]<=0:
-		if p.mine:sound.combat.play(sound,"empty")
+	if p.spec.firearm() and p.ammo[i]<=0:
+		if p.mine:
+			sound.weapon(p.spec,"empty")
+			ui.notice("备用弹药不足" if not p.spares[i] and not contest.cfg.infinite_ammo else "弹匣已空")
+		p.cooldown=.38
 		_equip(p,30)
 		return
-	if i!=22: p.ammo[i] -= 1
-	else: p.use_time=.45
+	if p.spec.firearm(): p.ammo[i] -= 1
+	heavy=heavy and p.spec.melee()
 	contest.stats.row(p).shots+=1
-	p.cooldown = p.spec.interval
+	p.cooldown = p.spec.heavy_delay if heavy else p.spec.interval
 	p.protection = 0
-	var start := p.eye()
-	var end := start + p.look_direction()*p.spec.distance
-	var hit=hitboxes.trace(self,p,start,p.look_direction(),p.spec.distance)
+	var start:Vector3=p.eye() if not view else view[0]
+	var forward:Vector3=p.look_direction() if not view else view[1]
+	var hit={}
+	if p.spec.melee():hit=Weapon.sweep(self,p,start,forward)
+	else:
+		forward=Weapon.direction(p,forward,p.speed if not view else view[2],p.duck if not view else view[3],p.aim if not view else view[4])
+		hit=hitboxes.trace(self,p,start,forward,p.spec.distance)
+	Weapon.animate(p,heavy)
+	var end=start+forward*p.spec.distance
 	var confirmed := false
 	var material=-1
 	var broken=false
 	if hit:
-		if not hit.has("zone"):material=effects.Impact.resolve(self,hit,p.look_direction())
+		if not hit.has("zone"):material=effects.Impact.resolve(self,hit,forward)
 		end = hit.position
 		if hit.collider.has_meta("portal"):
 			broken=arena.climate.operate(self,p,hit.collider.get_meta("portal"),true)
-		elif hit.has("zone"):confirmed=damage(p,hit.collider,p.spec.power,hit.zone,end,i)
-	flash(p.uid,i,end,confirmed,hit.get("normal",Vector3.ZERO),material,broken)
-	if not solo: flash.rpc(p.uid,i,end,confirmed,hit.get("normal",Vector3.ZERO),material,broken)
+		elif hit.has("zone"):confirmed=damage(p,hit.collider,p.spec.heavy_damage if heavy else p.spec.power,hit.zone,end,i)
+	flash(p.uid,i,end,confirmed,hit.get("normal",Vector3.ZERO),material,broken,heavy)
+	if not solo: flash.rpc(p.uid,i,end,confirmed,hit.get("normal",Vector3.ZERO),material,broken,heavy)
 
 func damage(p: Pilot, other, amount:int, zone:int=-1, where:=Vector3.ZERO, tool:int=-1)->bool:
 	var weapon=p.slot if tool<0 else tool
@@ -709,7 +792,7 @@ func damage(p: Pilot, other, amount:int, zone:int=-1, where:=Vector3.ZERO, tool:
 	if e.kill:
 		if actor:
 			other.deaths+=1
-			other.respawn=RESPAWN
+			other.respawn=contest.cfg.wait_time()
 			other.reload_left=0
 			other.alive(false)
 		else:
@@ -731,8 +814,11 @@ func damage(p: Pilot, other, amount:int, zone:int=-1, where:=Vector3.ZERO, tool:
 			elif players.has(peer):combat_event.rpc_id(peer,public_event)
 	if e.kill and counts:
 		p.kills+=1
-		point(p.uid,other.nick,weapon,e.kind)
-		if not solo:point.rpc(p.uid,other.nick,weapon,e.kind)
+		var helpers=[]
+		for uid in contest.stats.hits.get(other.uid,{}):
+			if uid!=p.uid and players.has(uid) and contest.elapsed-contest.stats.hits[other.uid][uid]<=12.:helpers.append(uid)
+		point(p.uid,other.nick,weapon,e.kind,helpers,other.uid)
+		if not solo:point.rpc(p.uid,other.nick,weapon,e.kind,helpers,other.uid)
 		contest.point(p,other)
 		if not solo and victor<0:_publish(true)
 	return true
@@ -752,33 +838,33 @@ func combat_event(e:Dictionary):
 	if target==me:ui.feedback.injury(self,e)
 
 @rpc("authority","call_remote","reliable")
-func point(id: int, defeated: String,weapon:int=-1,kind:String="body") -> void:
+func point(id: int, defeated: String,weapon:int=-1,kind:String="body",helpers:Array=[],victim_id:int=0) -> void:
 	var p: Pilot = players.get(id)
 	if not p:
 		return
-	ui.feed(p.nick,defeated,p.team,p.slot if weapon<0 else weapon)
+	ui.feed(p.nick,defeated,p.team,p.slot if weapon<0 else weapon,kind,helpers,id,victim_id)
 	if p.mine:
 		ui.overlay.point(self)
 		ui.notice("击败  "+defeated)
 
 @rpc("authority","call_remote","unreliable",2)
-func flash(id: int, index: int, end: Vector3, confirmed: bool, normal: Vector3, material:int=-1,broken:bool=false) -> void:
+func flash(id: int, index: int, end: Vector3, confirmed: bool, normal: Vector3, material:int=-1,broken:bool=false,heavy:bool=false) -> void:
 	var p: Pilot = players.get(id)
 	if not p or not me:
 		return
 	if not p.mine or server:
-		p.recoil = 1
-		if p.mine:sound.play("pulse"+str(index))
-		else:sound.emit_at("pulse"+str(index),p.eye(),-3.)
+		if not server and p.slot==index:Weapon.animate(p,heavy)
+		sound.weapon(DB.item(index),"heavy" if heavy else "fire",null if p.mine else p.eye(),0. if p.mine else -3.)
+	if confirmed and index in DB.KNIVES:sound.weapon(DB.item(index),"impact",end)
 	if DisplayServer.get_name()=="headless":
 		return
 	var start := p.hands.to_global(Vector3(0,0.01,-DB.item(index).reach))
 	var tint := DB.item(index).accent
-	if index!=22: effects.trace(start,end,tint)
+	if DB.item(index).firearm(): effects.trace(start,end,tint)
 	if material>=0 and normal.length_squared()>.9:
 		if ui.state.impacts:effects.Impact.emit(effects,end,normal,material,broken)
 		sound.combat.play(sound,"surface"+str(material),-1,end)
-	elif confirmed:effects.burst(end,Color("60cbd8"),Vector3.ZERO)
+	elif confirmed:effects.burst(end,Color("846954"),Vector3.ZERO)
 
 func impact(pos: Vector3,c: Color) -> void:
 	if DisplayServer.get_name()!="headless": effects.burst(pos,c,Vector3.UP)
@@ -788,11 +874,11 @@ func _publish(reliable: bool) -> void:
 	sequence += 1
 	var rows := []
 	for p in players.values():
-		# One 96-byte row per player. Fixed-point positions in mm, time in ms.
+		# One fixed-width row per player. Fixed-point positions in mm, time in ms.
 		rows.append(PackedInt32Array([p.uid,p.life,roundi(p.position.x*1000),roundi(p.position.y*1000),
 			roundi(p.position.z*1000),roundi(p.rotation.y*10000),roundi(p.pitch*10000),int(p.duck),
 			roundi(p.speed*100),p.hp,p.kills,p.deaths,p.slot,p.ammo[p.slot],roundi(p.reload_left*1000),
-			roundi(p.respawn*1000),roundi(p.protection*1000),p.aim,p.armor,p.helmet,p.cash,roundi(p.use_time*1000),roundi(p.inspect*1000),roundi(p.buy_window*1000)]))
+			roundi(p.respawn*1000),roundi(p.protection*1000),p.aim,p.armor,p.helmet,p.cash,roundi(p.use_time*1000),roundi(p.inspect*1000),roundi(p.buy_window*1000),p.spares[p.slot],p.last_input,p.last_click,p.last_order,int(p.heavy)]))
 	if reliable:
 		checkpoint.rpc(sequence,stage,score,victor,rows,buy_left)
 	else:
@@ -817,18 +903,22 @@ func state(seq: int, round_id: int, points: Array, winner: int, rows: Array, rem
 		if p.life != row[1]:
 			p.spawn(pos,row[1],row[16]*0.001)
 			p.rotation.y=row[5]*.0001
+			p.pitch=row[6]*.0001
 		if not p.mine:
 			p.pose(pos,row[5]*0.0001,row[6]*0.0001,bool(row[7]),row[8]*0.01)
 		if p.mine and p.reload_left<=0 and row[14]>0:
-			sound.play("reload")
+			sound.weapon(DB.item(row[12]),"reload")
 		if p.mine and p.slot!=row[12]:
-			sound.play("switch")
+			sound.weapon(DB.item(row[12]),"switch")
 		p.buy_window=row[23]*.001
 		p.hp = row[9]
 		p.kills = row[10]
 		p.deaths = row[11]
 		p.set_tool(row[12])
 		p.ammo[p.slot] = row[13]
+		p.spares[p.slot]=row[24]
+		p.last_ack=maxi(row[25],maxi(row[26],row[27]))
+		p.heavy=bool(row[28])
 		p.reload_left = row[14]*0.001
 		p.respawn = row[15]*0.001
 		p.protection = row[16]*0.001
@@ -847,7 +937,7 @@ func state(seq: int, round_id: int, points: Array, winner: int, rows: Array, rem
 
 func finish() -> void:
 	if ui.page=="end":return
-	contest.stats.record()
+
 	if room.enabled:room.auto_back=12.
 	for p in players.values():p.victory=contest.won(p)
 	ui.overlay.finish(self)
@@ -865,7 +955,8 @@ func rematch(changing:=false) -> void:
 	if not server or (victor<0 and not changing):
 		return
 	room.round_time=0.
-	economy=true if contest.cfg.kind==1 else (false if contest.cfg.kind==5 else contest.free_economy)
+	contest.cfg.normalize()
+	economy=contest.cfg.kind==1 and not contest.cfg.free
 	stage += 1
 	if not solo:
 		rules.rpc(economy,buy_seconds,reward,map_id,stage)
@@ -877,9 +968,9 @@ func rematch(changing:=false) -> void:
 	arena.mode(false,solo and not squad.offline)
 	var counts := [0,0]
 	for p in players.values():
-		if contest.last_kind==5 or (not economy and p.pack[0]<0):
-			p.pack=[0,3,22,16,23]
-			p.preferred=0
+		if contest.last_kind in [1,5] or not DB.held(p,p.preferred) or p.pack[0]<0 or contest.cfg.loadout:
+			p.pack=DB.ready_kit(p.team,p.knife)
+			p.preferred=p.pack[0]
 		p.kills = 0
 		p.deaths = 0
 		next_life += 1
@@ -893,19 +984,3 @@ func rematch(changing:=false) -> void:
 	_ui_play()
 	if not solo:
 		_publish(true)
-func speak_status():
-	if not active or not me:return
-	me.voice_enabled=bool(options.voice)
-	if solo:return
-	if server:sync_mic.rpc(1,me.voice_enabled)
-	else:toggle_mic.rpc_id(1,me.voice_enabled)
-@rpc("any_peer","call_remote","reliable")
-func toggle_mic(value:bool):
-	if not server:return
-	var id=multiplayer.get_remote_sender_id()
-	if players.has(id):
-		players[id].voice_enabled=value
-		sync_mic.rpc(id,value)
-@rpc("authority","call_remote","reliable")
-func sync_mic(id:int,value:bool):
-	if players.has(id):players[id].voice_enabled=value

@@ -8,7 +8,7 @@ var panorama=PanoramaSkyMaterial.new()
 const Actor=preload("res://scripts/hd_actor.gd")
 static func character(team: int,variant:=0) -> Node3D:
 	var idx=variant%2+(0 if team else 2)
-	if not Gear.Spec.legacy and ResourceLoader.exists("res://assets/hd/characters/"+Actor.KEYS[idx]+".glb"):
+	if ResourceLoader.exists("res://assets/hd/characters/"+Actor.KEYS[idx]+".glb"):
 		var unit=Actor.new()
 		unit.prepare(idx)
 		return unit
@@ -64,7 +64,7 @@ func _ready() -> void:
 		if not bot is Actor:
 			bot.get_node("LegL").rotation.x = 0.27
 			bot.get_node("LegR").rotation.x = -0.27
-		var prop := Gear.item(team*2).make_model("third")
+		var prop := Gear.item(Gear.MX4 if team else Gear.AR47).make_model("third")
 		bot.add_child(prop)
 		if bot is Actor:
 			bot.prop=prop

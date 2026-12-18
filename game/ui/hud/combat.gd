@@ -55,9 +55,9 @@ func draw(u):
 			u.label(x+33,58,"%02d"%g.score[side],31,C.white,u.display,true)
 			u.label(x+87,40,u.SIDE[side],13,color.lightened(.41),u.bold,true)
 			u.label(x+87,61,"%d 存活"%live[side],13,C.white,u.bold,true)
-		var secs=ceili(phase.time) if c.cfg.kind==1 else maxi(0,600-int(g.room.round_time))
+		var secs=ceili(phase.time) if c.cfg.kind==1 else maxi(0,c.cfg.limit-int(c.elapsed))
 		u.label(640,39,"第 %d 回合"%phase.round if c.cfg.kind==1 else "目标  "+str(c.cfg.goal()),13,C.muted,u.bold,true)
-		u.label(640,65,"%02d:%02d"%[secs/60,secs%60] if secs else "加时",22,C.white,u.display,true)
+		u.label(640,65,"%02d:%02d"%[secs/60,secs%60] if secs else "加时" if c.cfg.limit else "不限时",22,C.white,u.display,true)
 		if c.cfg.kind==1 and phase.phase!="live":
 			var msg={"buy":"购买阶段","warmup":"热身","half":"中场换边","break":"回合结束"}.get(phase.phase,"加时赛")
 			if phase.phase=="break":msg+=("    "+u.SIDE[phase.last]+"获胜" if phase.last>=0 else "    平局")+"    MVP   "+phase.badge
@@ -70,13 +70,18 @@ func draw(u):
 			var r=u.logbook[i]
 			var a=clampf(minf(4.2-r[3],r[3])*6.,0.,1.)
 			var y=22+i*38
-			u.rect(929,y,330,34,Color(C.ink,a*.9))
+			var mine=p.uid in [r[7],r[8]] or p.uid in r[6]
+			u.rect(862,y,397,34,Color(Color("493522") if mine else C.ink,a*.92))
+			if mine:u.rect(862,y,3,34,Color(C.orange,a))
+			var tag="刀" if r[4] in g.DB.KNIVES else "头" if r[5]=="head" else "投" if r[4] in g.DB.THROWS else ""
+			if r[6]:tag+=" +助"
+			u.label(902,y+23,tag,14,Color(C.orange,a),u.bold,true)
 			u.label(945,y+23,r[0],15,Color(u.TEAM[r[2]].lightened(.28),a),u.bold,false,115)
 			u.draw_texture_rect(u.icons[r[4]],Rect2(1064,y+1,60,32),false,Color(2.45,2.45,2.45,a))
 			u.label(1137,y+23,r[1],15,Color(C.white,a),u.bold,false,116)
 	if p.hp>0:
 		anchor(u,Vector2(24,696),k,pad*Vector2(-.78,.78))
-		var low=cfg.alert and p.hp<31
+		var low=cfg.alert and p.hp<=c.cfg.health*.3
 		block(u,26,620,288,75,Color("6a1a21e6") if low else Color("0c141ee4"))
 		u.draw_texture_rect(c.stats.portraits[c.stats.character(p)],Rect2(32,627,60,60),false)
 		u.rect(26,620,4,75,u.TEAM[p.team])
@@ -91,7 +96,7 @@ func draw(u):
 			u.label(x+22,659,str(value),18,col,u.display)
 		for i in 10:
 			u.rect(103+i*19.5,676,17,5,C.line)
-			u.rect(103+i*19.5,676,17*clampf((p.hp-i*10)*.1,0,1),5,C.red if low else C.green)
+			u.rect(103+i*19.5,676,17*clampf((p.hp*10./c.cfg.health-i),0,1),5,C.red if low else C.green)
 		if not small and c.cfg.kind!=5:
 			block(u,26,578,200,35)
 			u.label(40,602,OS.get_keycode_string(g.prefs.binds[KEY_B])+"    补给    /    "+("$ %d"%p.cash if g.economy else "免费"),16,C.orange,u.bold)
@@ -99,16 +104,25 @@ func draw(u):
 		block(u,915,620,339,75)
 		u.draw_texture_rect(u.icons[p.slot],Rect2(925,625,123,66),false,Color(1.6,1.6,1.6))
 		u.label(1054,653,p.spec.title,17,C.white,u.bold,false,79)
-		u.label(1054,677,p.spec.sight_text() if p.slot<15 else "左键使用",13,C.muted,u.font,false,82)
-		u.label(1173,671,"%02d"%p.ammo[p.slot] if p.slot!=22 else "∞",36,C.red if p.slot<15 and p.ammo[p.slot]<=p.spec.capacity*.2 else C.orange,u.bold,true)
-		if p.slot!=22:u.label(1205,669,"/ %d"%p.spec.capacity,17,C.white,u.display)
+		u.label(1054,677,p.spec.sight_text() if p.spec.firearm() else "右键重击" if p.spec.melee() else "左键投掷",13,C.muted,u.font,false,82)
+		u.label(1173,671,"%02d"%p.ammo[p.slot] if not p.spec.melee() else "∞",36,C.red if p.spec.firearm() and p.ammo[p.slot]<=p.spec.capacity*.2 else C.orange,u.bold,true)
+		if not p.spec.melee():u.label(1205,669," / ∞" if c.cfg.infinite_ammo and p.spec.firearm() else " / %d"%p.spares[p.slot] if p.spec.firearm() else " / %d"%p.spec.capacity,17,C.white,u.display)
 		if not small:
-			for i in 5:
+			if g.DB.count(p)>0:
+				for j in g.DB.THROWS.size():
+					var tool=g.DB.THROWS[j]
+					var x0=915+69*j
+					block(u,x0,535,63,35)
+					u.draw_texture_rect(u.icons[tool],Rect2(x0,541,43,23),false,Color(1.8,1.8,1.8,1. if p.ammo[tool] else .35))
+					u.label(x0+45,558,str(p.ammo[tool]),14,C.orange if p.slot==tool else C.white,u.bold)
+			for i in p.pack.size():
 				var id=p.pack[i]
+				if i==4 and not g.carrying_flag(p):continue
 				var x=915+69*i
 				block(u,x,578,63,35)
 				if p.spec.pocket==i:u.rect(x,610,63,3,C.orange)
 				u.label(x+5,600,str(i+1),12,C.white,u.bold)
+				if i==4:icon(u,"flag",x+25,585,21,C.orange)
 				if id>=0:
 					u.draw_texture_rect(u.icons[id],Rect2(x+14,581,47,25),false,Color(1.8,1.8,1.8))
 					if i>2:u.label(x+48,608,str(p.ammo[id]),12,C.white,u.bold)

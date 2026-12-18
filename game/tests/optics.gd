@@ -20,7 +20,7 @@ func run() -> void:
 	game.options.hold=0
 	var p=game.me
 	await frames(3)
-	for i in 15:
+	for i in game.DB.GUNS:
 		p.set_tool(i)
 		check(p.slot==i and p.gear!=null,"slot "+str(i))
 		for n in p.spec.optics:
@@ -47,7 +47,7 @@ func run() -> void:
 	await frames(3)
 	check(p.aim==0 and not game.ui.lens.visible and p.camera.fov==p.base_fov,"death")
 	p.spawn(Vector3(0,0,24),18,0)
-	p.set_tool(9)
+	p.set_tool(game.DB.S56)
 	game.options.hold=1
 	click()
 	check(p.zoom()==2,"hold")

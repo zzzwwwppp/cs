@@ -109,7 +109,7 @@ func visible_at(g,at):
 	if p.camera.is_position_behind(at) or g.field.trace(p.eye(),at):return false
 	for key in g.field.entries:
 		var cloud=g.field.entries[key]
-		if cloud.phase==1 and cloud.id==16 and Geometry3D.get_closest_point_to_segment(cloud.pos,p.eye(),at).distance_to(cloud.pos)<g.DB.item(16).radius:return false
+		if cloud.phase==1 and cloud.id==g.DB.SMOKE and Geometry3D.get_closest_point_to_segment(cloud.pos,p.eye(),at).distance_to(cloud.pos)<g.DB.item(g.DB.SMOKE).radius:return false
 	return true
 func floats(u,k):
 	var cfg=u.state

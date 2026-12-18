@@ -1,0 +1,33 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 2
+code = "ax90"
+title = "AX90"
+category = 3
+kind = 3
+pocket = 0
+capacity = 5
+reserve = 25
+power = 91
+interval = 1.2
+load_time = 3.1
+price = 4380
+optics = PackedInt32Array(4, 8)
+reach = 1.04
+distance = 105
+radius = 0
+duration = 0
+motion = 1.75
+speed = 0.81
+spread = 0.028
+recovery = 0.850
+switch_time = 0.45
+automatic = false
+team = -1
+accent = Color(0.92, 0.79, 0.58, 1)
+icon = "res://icons/ax90.png"
+asset = "res://assets/hd/equipment/ax90"

@@ -9,7 +9,6 @@ var combo=0
 var chain=0.
 var refresh=0.
 var net="本机"
-var saved=ConfigFile.new()
 var mvp=""
 var light=PackedColorArray([Color.WHITE])
 
@@ -19,7 +18,6 @@ func setup():
 		var unit=Vector2.RIGHT.rotated(i*TAU/64.)
 		ring.append(Vector2(126,123)+unit*93.)
 		uv.append(Vector2(.5,.5)+unit*Vector2(.5,.4))
-	saved.load("user://record.cfg")
 
 func reset():
 	chain=0.
@@ -48,11 +46,6 @@ func finish(game):
 	var best=game.contest.stats.best()
 	if best:
 		mvp="MVP    "+best.nick+"     /     %d 次击败"%best.kills
-	if not game.contest.participant(game.me) or OS.get_cmdline_user_args().has("--offline-check"):return
-	var fields={"局数":1,"胜场":int(game.contest.won(game.me)),"击败":game.me.kills,"阵亡":game.me.deaths}
-	var mode="练习" if game.solo and not game.squad.offline else "人机" if game.solo else "局域网"
-	for k in fields:saved.set_value(mode,k,saved.get_value(mode,k,0)+fields[k])
-	saved.save("user://record.cfg")
 
 func update(game,dt):
 	warning=maxf(0,warning-dt)
@@ -122,6 +115,3 @@ func radar(ui,full):
 		var size=9 if p.mine else 7
 		ui.draw_circle(pt,size,Color(ui.INK,.85))
 		ui.poly([pt+forward*size,pt-forward*size*.7+side*size*.77,pt-forward*size*.35,pt-forward*size*.7-side*size*.77],ui.GOLD if p.mine else ui.MINT)
-	for pin in game.comms.pins.values():
-		var pt=mid+(pos2(pin[0]).rotated(spin)*zoom).limit_length(300. if full else 85.)
-		ui.draw_arc(pt,10+fposmod(pin[1],1.)*8.,0,TAU,32,ui.GOLD,2,true)
