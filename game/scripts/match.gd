@@ -5,6 +5,9 @@ const Pilot = preload("res://scripts/pilot.gd")
 const Interface = preload("res://scripts/interface.gd")
 const Sound = preload("res://scripts/sound.gd")
 const DB = preload("res://scripts/catalog.gd")
+var damage_rules=preload("res://scripts/combat/damage_system.gd").new()
+var training=preload("res://scripts/combat/training.gd").new()
+var hitboxes=preload("res://scripts/combat/hitbox_manager.gd").new()
 var interaction=preload("res://ui/hud/interaction.gd").new()
 const PORT := 27816
 const LIMIT := 10
@@ -170,6 +173,7 @@ func start_host(practice: bool) -> void:
 	active = true
 	arena.load_level(map_id)
 	arena.mode(false,solo and not squad.offline)
+	if solo and not squad.offline:training.reset(self)
 	_register_player(1, nickname)
 	if not room.enabled and not squad.offline:contest.begin()
 	_ui_play()
@@ -202,6 +206,8 @@ func leave(message := "") -> void:
 	if active or waiting > 0:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	damage_rules.reset()
+	hitboxes.clear()
 	contest.reset()
 	comms.clear()
 	room.reset()
@@ -340,6 +346,7 @@ func appear(id: int, title: String, side: int, pos: Vector3, life: int,appearanc
 	players[id] = p
 	p.variant=posmod(id,2) if appearance<0 else clampi(appearance,0,1)
 	p.voice_enabled=radio
+	p.visual=ui.state
 	p.init(id,title,side,id==multiplayer.get_unique_id())
 	p.spawn(pos,life,0.0)
 	if economy: p.basic_kit()
@@ -386,6 +393,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		ui.open("play" if ui.page=="shop" else "shop")
 		return
 	if active and ui.page=="play" and event is InputEventKey and event.pressed and not event.echo:
+		if training.key(self,key):return
 		if key in [KEY_U,KEY_Y]:
 			comms.begin(key==KEY_U)
 			return
@@ -539,6 +547,17 @@ func use_item(p: Pilot) -> void:
 	p.inspect=0
 	supply(p,"使用  "+p.spec.title,"switch")
 
+func predict_input(p):
+	if p.predict_left>0 or p.hp<=0 or p.reload_left>0 or p.slot>=15 and p.slot!=22:return
+	p.inspect=0
+	if p.ammo[p.slot]<=0:
+		sound.combat.play(sound,"empty")
+		return
+	p.predict_left=p.spec.interval
+	p.recoil=1.
+	if p.slot==22:p.use_time=.45
+	sound.play("pulse"+str(p.slot))
+
 func _physics_process(dt: float) -> void:
 	if waiting>0:
 		if waiting<=dt:
@@ -560,6 +579,7 @@ func _physics_process(dt: float) -> void:
 				_publish(false)
 		return
 	if solo and not squad.offline:
+		training.tick(self,dt)
 		arena.tick_targets(dt)
 	if server:
 		buy_left=maxf(buy_left-dt,0)
@@ -580,10 +600,12 @@ func _physics_process(dt: float) -> void:
 			if pressed:
 				_fire(me)
 		else:
+			me.predict_left=maxf(0.,me.predict_left-dt)
 			input_time -= dt
 			if input_time<=0.0 or tap:
 				input_time = 1.0/30
 				serial+=1
+				if pressed:predict_input(me)
 				motion.rpc_id(1,me.life,me.position,me.rotation.y,me.pitch,me.duck,me.speed,pressed and not tap,me.aim,serial,me.inspect)
 				if tap and controls:single.rpc_id(1,me.life,serial,me.slot)
 	jump = false
@@ -619,6 +641,7 @@ func _process(dt: float) -> void:
 		for id in players:
 			players[id].animate(dt)
 		contest.watch.update(dt)
+		hitboxes.debug(self)
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)
 func motion(life: int, pos: Vector3, yaw: float, tilt: float, low: bool, pace: float, pressed: bool, sight: int, seq:int, examine:float) -> void:
@@ -645,7 +668,7 @@ func single(life:int,seq:int,slot:int):
 		_fire(p)
 
 func _fire(p: Pilot) -> void:
-	if not contest.fighting() or p.hp<=0 or p.cooldown>0 or p.reload_left>0 or victor>=0:
+	if not server or not contest.fighting() or p.hp<=0 or p.cooldown>0 or p.reload_left>0 or victor>=0:
 		return
 	var i := p.slot
 	p.inspect=0
@@ -653,110 +676,109 @@ func _fire(p: Pilot) -> void:
 		use_item(p)
 		return
 	if p.ammo[i]<=0:
+		if p.mine:sound.combat.play(sound,"empty")
 		_equip(p,30)
 		return
 	if i!=22: p.ammo[i] -= 1
 	else: p.use_time=.45
+	contest.stats.row(p).shots+=1
 	p.cooldown = p.spec.interval
 	p.protection = 0
 	var start := p.eye()
 	var end := start + p.look_direction()*p.spec.distance
-	var query := PhysicsRayQueryParameters3D.create(start,end,7,[p.get_rid()])
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var hit=hitboxes.trace(self,p,start,p.look_direction(),p.spec.distance)
 	var confirmed := false
+	var material=-1
+	var broken=false
 	if hit:
+		if not hit.has("zone"):material=effects.Impact.resolve(self,hit,p.look_direction())
 		end = hit.position
 		if hit.collider.has_meta("portal"):
-			arena.climate.operate(self,p,hit.collider.get_meta("portal"),true)
-		else:confirmed = damage(p,hit.collider,p.spec.power)
-	flash(p.uid,i,end,confirmed,hit.get("normal",Vector3.ZERO))
-	if not solo: flash.rpc(p.uid,i,end,confirmed,hit.get("normal",Vector3.ZERO))
+			broken=arena.climate.operate(self,p,hit.collider.get_meta("portal"),true)
+		elif hit.has("zone"):confirmed=damage(p,hit.collider,p.spec.power,hit.zone,end,i)
+	flash(p.uid,i,end,confirmed,hit.get("normal",Vector3.ZERO),material,broken)
+	if not solo: flash.rpc(p.uid,i,end,confirmed,hit.get("normal",Vector3.ZERO),material,broken)
 
-func damage(p: Pilot, other, amount: int) -> bool:
-	var confirmed := false
-	var down := false
-	var defeated := ""
-	if not contest.fighting():return false
-	if other is Pilot and (contest.opponent(p,other) or (contest.cfg.friendly and p!=other)) and other.hp>0 and other.protection<=0:
-		confirmed = true
-		if other.mine:injury(p.position)
-		elif other.uid>1:injury.rpc_id(other.uid,p.position)
-		var absorb := mini(other.armor,amount)
-		other.armor-=absorb
-		amount-=absorb
-		absorb=mini(other.helmet,amount)
-		other.helmet-=absorb
-		var previous_hp: int=other.hp
-		other.hp = maxi(0,other.hp-amount+absorb)
-		if contest.opponent(p,other):contest.stats.record_hit(p,other,previous_hp-other.hp)
-		if p.mine:feedback(previous_hp-other.hp)
-		elif p.uid>1:feedback.rpc_id(p.uid,previous_hp-other.hp)
-		if other.hp<=0:
+func damage(p: Pilot, other, amount:int, zone:int=-1, where:=Vector3.ZERO, tool:int=-1)->bool:
+	var weapon=p.slot if tool<0 else tool
+	var e=damage_rules.resolve(self,p,other,amount,zone,where,weapon)
+	if not e:return false
+	var actor=other is Pilot
+	var counts=not actor or contest.opponent(p,other)
+	if counts:contest.stats.strike(p,other,e)
+	if e.kill:
+		if actor:
 			other.deaths+=1
 			other.respawn=RESPAWN
 			other.reload_left=0
 			other.alive(false)
-			down=true
-			defeated=other.nick
-	elif solo and other is StaticBody3D and other in arena.targets and other.visible:
-		confirmed=true
-		var health: int = other.get_meta("hp")-amount
-		other.set_meta("hp",health)
-		if health<=0:
-			down=true
-			defeated="训练靶"
+		else:
 			other.hide()
 			other.collision_layer=0
 			other.set_meta("wake",RESPAWN)
-	if down and (not other is Pilot or contest.opponent(p,other)):
-		p.kills += 1
+	combat_event(e)
+	if not solo:
+		# A report goes only to its owner. Spectators receive posture tags without attacker coordinates.
+		var public_event={"stage":stage,"seq":e.seq,"victim":e.victim,"life":e.life,"zone":zone,"loss":e.loss,
+			"absorbed":e.absorbed,"helmet_break":e.helmet_break,"armor_break":e.armor_break,"kill":e.kill,"side":e.side}
+		for peer in multiplayer.get_peers():
+			if peer==other.uid:
+				combat_event.rpc_id(peer,e)
+			elif peer==p.uid:
+				var own=e.duplicate()
+				own.erase("report")
+				combat_event.rpc_id(peer,own)
+			elif players.has(peer):combat_event.rpc_id(peer,public_event)
+	if e.kill and counts:
+		p.kills+=1
+		point(p.uid,other.nick,weapon,e.kind)
+		if not solo:point.rpc(p.uid,other.nick,weapon,e.kind)
 		contest.point(p,other)
-		point(p.uid,defeated)
-		if not solo:
-			point.rpc(p.uid,defeated)
-		if not solo and victor<0:
-			_publish(true)
-
-	return confirmed
-
-@rpc("authority","call_remote","unreliable",2)
-func feedback(n:int):
-	ui.combat.amount=n
-	ui.combat.number_time=.55
-
-@rpc("authority","call_remote","unreliable",2)
-func injury(source:Vector3):
-	if me:ui.overlay.hurt(me,source)
+		if not solo and victor<0:_publish(true)
+	return true
 
 @rpc("authority","call_remote","reliable")
-func point(id: int, defeated: String) -> void:
+func combat_event(e:Dictionary):
+	if not active or not me or not damage_rules.accept(e,stage):return
+	var target=players.get(e.victim)
+	if e.victim<=-100 and solo:target=arena.targets[-100-e.victim]
+	if not target or target.life!=e.life:return
+	var actor=target.rig if target is Pilot else target.get_child(0)
+	if actor and actor.has_method("react") and not e.kill:actor.react(e)
+	var mine=e.get("attacker",0)==me.uid and e.get("shooter_life",-1)==me.life
+	if mine:
+		ui.combat.amount=e.loss if e.loss else e.absorbed
+		ui.feedback.confirm(self,e)
+	if target==me:ui.feedback.injury(self,e)
+
+@rpc("authority","call_remote","reliable")
+func point(id: int, defeated: String,weapon:int=-1,kind:String="body") -> void:
 	var p: Pilot = players.get(id)
 	if not p:
 		return
-	ui.feed(p.nick,defeated,p.team,p.slot)
+	ui.feed(p.nick,defeated,p.team,p.slot if weapon<0 else weapon)
 	if p.mine:
 		ui.overlay.point(self)
 		ui.notice("击败  "+defeated)
-		sound.play("point")
 
 @rpc("authority","call_remote","unreliable",2)
-func flash(id: int, index: int, end: Vector3, confirmed: bool, normal: Vector3) -> void:
+func flash(id: int, index: int, end: Vector3, confirmed: bool, normal: Vector3, material:int=-1,broken:bool=false) -> void:
 	var p: Pilot = players.get(id)
 	if not p or not me:
 		return
-	p.recoil = 1
-	if p.mine and confirmed:
-		ui.hit = 0.17
-		sound.play("hit")
-	if p.mine:sound.play("pulse"+str(index))
-	else:sound.emit_at("pulse"+str(index),p.eye(),-3.)
+	if not p.mine or server:
+		p.recoil = 1
+		if p.mine:sound.play("pulse"+str(index))
+		else:sound.emit_at("pulse"+str(index),p.eye(),-3.)
 	if DisplayServer.get_name()=="headless":
 		return
 	var start := p.hands.to_global(Vector3(0,0.01,-DB.item(index).reach))
 	var tint := DB.item(index).accent
 	if index!=22: effects.trace(start,end,tint)
-	if normal!=Vector3.ZERO:
-		effects.burst(end,tint,Vector3.ZERO if confirmed else normal)
+	if material>=0 and normal.length_squared()>.9:
+		if ui.state.impacts:effects.Impact.emit(effects,end,normal,material,broken)
+		sound.combat.play(sound,"surface"+str(material),-1,end)
+	elif confirmed:effects.burst(end,Color("60cbd8"),Vector3.ZERO)
 
 func impact(pos: Vector3,c: Color) -> void:
 	if DisplayServer.get_name()!="headless": effects.burst(pos,c,Vector3.UP)

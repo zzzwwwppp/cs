@@ -88,7 +88,7 @@ func refresh():
 			tip.hide()
 			detail.show()
 			detail_face.texture=slot.avatar.texture
-			detail.get_node("Info").text="%s     /     %s     /     最高连击 %d     /     伤害 %d     /     积分 %d"%[p.nick,stats.LABELS[stats.character(p)],r.record,r.damage,r.points]
+			detail.get_node("Info").text="%s    连击 %d    伤害 %d    命中 %d / %s    头部 %d    头部击败 %d    吸收 %d"%[p.nick,r.record,r.damage,r.hits,stats.percent(r.hits,r.shots),r.heads,r.head_kos,r.absorbed]
 	if not g.players.has(chosen):hide_info()
 func results():
 	var best=stats.best()
@@ -132,7 +132,8 @@ func results():
 		txt(p.nick+("   BOT" if p.uid<0 else ""),500,y,212,25,15,col)
 		txt("%d     /     %d     /     %d"%[p.kills,p.deaths,stats.row(p).assists],695,y,178,25,15,col,2,true)
 	panel(908,256,324,332,C.panel)
-	txt("比分走势",932,275,248,34,18,C.white,0,true)
+	txt("比分走势",932,263,248,29,16,C.white,0,true)
+	txt("命中 %s   头部 %d   吸收 %d"%[stats.percent(mine.hits,mine.shots),mine.heads,mine.absorbed],932,298,278,27,15,C.cyan,0,true)
 	for j in 4:line(933,337+j*39,275)
 	var series=c.state.get("series",[])
 	var high=1

@@ -1,8 +1,8 @@
 extends "res://ui/components/screen.gd"
-const TABS=["游戏设置","视频设置","音频设置","鼠标设置","键盘绑定","准星设置","HUD 设置","网络设置","辅助功能"]
-const ICONS=["settings","camera","mic","mouse","gear","scope","equipment","lan","hero"]
+const TABS=["游戏设置","视频设置","音频设置","鼠标设置","键盘绑定","准星设置","HUD 设置","网络设置","辅助功能","命中反馈","战斗表现"]
+const ICONS=["settings","camera","mic","mouse","gear","scope","equipment","lan","hero","scope","equipment"]
 const SIZES=[Vector2i(1280,720),Vector2i(1366,768),Vector2i(1600,900),Vector2i(1920,1080),Vector2i(1920,1200),Vector2i(2560,1440),Vector2i(2560,1080),Vector2i(3440,1440),Vector2i(3840,2160)]
-const GUIDE=["更大的视野可看到更多侧面区域。镜头晃动影响走动与呼吸时的摇摆。","画质影响阴影、粒子和模型细节。分辨率仅影响窗口模式，调整后有 12 秒确认时间。","切换各音量时会播放试听声。队伍语音默认关闭，开启后按住说话键发送。","各倍率系数与开镜灵敏度相乘。提高过渡速度可加快开镜和回到正常视野。","选择一项后按物理键。已使用的键将与原键互换。按 Esc 可以取消录入。","在下方查看线长、线宽、中心间距和扩散。动态准星会随移动扩大。","可独立调整雷达和整个界面的大小。低干扰模式会隐藏雷达等次要信息。","显示延迟与丢包。语音只在本地网络内传送给队友。房间连接需要放行局域网 UDP。","使用橙蓝高对比阵营色。减弱闪光可以降低瞬时亮度。减少动态效果会关闭自动旋转和切页动画。"]
+const GUIDE=["更大的视野可看到更多侧面区域。镜头晃动影响走动与呼吸时的摇摆。","画质影响阴影、粒子和模型细节。分辨率仅影响窗口模式，调整后有 12 秒确认时间。","切换各音量时会播放试听声。队伍语音默认关闭，开启后按住说话键发送。","各倍率系数与开镜灵敏度相乘。提高过渡速度可加快开镜和回到正常视野。","选择一项后按物理键。已使用的键将与原键互换。按 Esc 可以取消录入。","在下方查看线长、线宽、中心间距和扩散。动态准星会随移动扩大。","可独立调整雷达和整个界面的大小。低干扰模式会隐藏雷达等次要信息。","显示延迟与丢包。语音只在本地网络内传送给队友。房间连接需要放行局域网 UDP。","使用橙蓝高对比阵营色。减弱闪光可以降低瞬时亮度。减少动态效果会关闭自动旋转和切页动画。","命中只在房主确认后显示。金色为头部命中，蓝色为防护吸收。命中音色可在切换时试听。","伤害数字的位置在 HUD 设置中选择。经典竞技中由房主决定是否允许显示。减少动态效果可进一步减轻晃动。"]
 var tab=0
 var body
 var cfg={}
@@ -31,8 +31,10 @@ func build():
 		[s[0][4],s[0][5],["full","显示模式",0,1,1,0,"窗口","无边框全屏"],r],
 		[["vol","主音量 %",0,100,5,65]]+s[3].slice(1),
 		[["sens","鼠标灵敏度 %",30,250,5,100],s[1][0]]+s[1].slice(4),[],s[2],
-		[["hud_scale","HUD 缩放 %",75,115,5,100],["opacity","不透明度 %",35,100,5,100],["radar","雷达缩放 %",70,120,5,100],flag("rotate","旋转雷达"),flag("feed","击败提示",1),flag("numbers","伤害数字"),flag("fps","显示帧率",1),flag("minimal","低干扰模式")],
+		[["hud_scale","HUD 缩放 %",75,115,5,100],["opacity","不透明度 %",35,100,5,100],["radar","雷达缩放 %",70,120,5,100],flag("rotate","旋转雷达"),flag("feed","击败提示",1),["numbers","伤害数字",0,2,1,1,"关闭","准星旁","角色旁"],flag("fps","显示帧率",1),flag("minimal","低干扰模式")],
 		[flag("network","网络信息",1),s[3][4],s[3][5]],[s[0][3],flag("accessible","色盲辅助配色"),flag("reduce","减少动态效果")]]
+	groups.append([flag("mark_normal","普通标记",1),flag("mark_head","头部标记",1),flag("head_text","头部文字",1),flag("mark_guard","防护标记",1),flag("mark_kill","击败徽章",1),flag("chain","连击播报",1),["hit_style","确认音色",0,3,1,0,"经典竞技","现代电子","简洁清脆","关闭"]])
+	groups.append([["number_size","数字大小 %",70,140,10,100],["number_ms","显示时间 ms",300,1500,50,650],["camera_fx","镜头反馈 %",0,120,5,100],["weapon_sway","手臂摆动 %",0,120,5,100],["shake","屏幕震动 %",0,100,5,65],["hurt","受伤效果 %",0,100,5,100],flag("alert","低生命警告",1),flag("impacts","表面特效",1)])
 	for rows in groups:
 		for row in rows:
 			var k=row[0]
@@ -47,7 +49,7 @@ func build():
 	mapping=was.duplicate()
 	shade()
 	heading("游戏设置","本地首选项    /    修改后点击应用")
-	for i in TABS.size():btn("tab"+str(i),TABS[i],48,142+i*59,219,51,switch.bind(i),0,ICONS[i],17)
+	for i in TABS.size():btn("tab"+str(i),TABS[i],48,142+i*48,219,42,switch.bind(i),0,ICONS[i],17)
 	btn("defaults","恢复默认",298,622,165,55,defaults,0,"refresh")
 	btn("cancel","取消",877,622,140,55,back)
 	btn("apply","应用",1034,622,198,55,apply,1,"check",18)
@@ -71,7 +73,7 @@ func switch(index):
 	if body:
 		remove_child(body)
 		body.queue_free()
-	for i in 9:controls["tab"+str(i)].modulate=C.orange if i==index else Color.WHITE
+	for i in TABS.size():controls["tab"+str(i)].modulate=C.orange if i==index else Color.WHITE
 	body=panel(298,142,934,454,C.panel,C.line)
 	layer=body
 	var x=622
@@ -120,6 +122,7 @@ func switch(index):
 func adjust(row,sign_):
 	var k=row[0]
 	cfg[k]=wrapi(cfg[k]+sign_*row[4],row[2],row[3]+1) if row.size()>6 else clampi(cfg[k]+sign_*row[4],row[2],row[3])
+	if k=="hit_style":g.sound.combat.play(g.sound,"head",cfg[k])
 	if k in ["vol","ambient","effects","talk","speech"]:sample(k)
 	update_values()
 func sample(k):

@@ -2,6 +2,7 @@ extends "res://ui/components/screen.gd"
 var stats
 var tab=-1
 var items=[]
+var analytics
 var report
 var sheet=0
 var edit
@@ -84,6 +85,7 @@ func build():
 		txt("%d 击败     %d 阵亡     %d 助攻"%[n[3],n[4],n[5]],536,2,223,36,15,C.muted,2)
 		ico("next",783,9,21,C.cyan)
 		layer=self
+	btn("analytics","战斗统计",1017,38,214,56,show_combat,1,"scope",18)
 	pop=panel(0,0,1280,720,Color("0c131cd9"))
 	pop.mouse_filter=MOUSE_FILTER_STOP
 	layer=pop
@@ -92,13 +94,53 @@ func build():
 	btn("dismiss","关闭",520,477,240,50,pop.hide,1)
 	layer=self
 	pop.hide()
+func show_combat():
+	if analytics:
+		analytics.show()
+		return
+	var a=stats.combat_totals(tab)
+	analytics=panel(0,0,1280,720,Color("060d16ea"))
+	analytics.mouse_filter=MOUSE_FILTER_STOP
+	layer=analytics
+	panel(140,74,1000,572,C.panel,C.line)
+	line(140,74,79,4,C.orange)
+	txt("战斗统计    /    "+LIST[tab+1],180,101,645,41,24,C.white,0,true)
+	txt("统计范围从 V2.7 开始",181,145,342,26,14,C.muted)
+	btn("close_stats","关闭",984,105,112,46,analytics.hide)
+	var anatomy=preload("res://ui/hud/anatomy.gd").new()
+	anatomy.values=a.regions
+	place(anatomy,173,231,188,288)
+	for i in 15:
+		var y=187+28*i
+		txt(anatomy.Z.NAMES[i],383,y,83,26,14,C.muted)
+		line(459,y+11,75,5,C.line)
+		if a.hits:line(459,y+11,75.*a.regions[i]/a.hits,5,C.orange)
+		txt(stats.percent(a.regions[i],a.hits),539,y,68,26,14,C.white,2)
+	var values=[a.hits,stats.percent(a.hits,a.shots),a.heads,stats.percent(a.heads,a.hits),a.head_kos,a.absorbed,a.damage,a.peak,a.record]
+	for i in values.size():
+		var x=656+i%3*153
+		var y=192+i/3*92
+		txt(["命中次数","命中率","头部命中","头部占比","头部击败","防护吸收","生命伤害","单场伤害峰值","最高连击"][i],x,y,145,27,15,C.muted)
+		txt(values[i],x,y+31,142,37,24,C.white,0,true)
+	txt("近 20 场命中率    /    从旧到新",656,473,431,30,15,C.cyan)
+	line(658,602,425)
+	for i in items.size():
+		var n=items[items.size()-i-1][1]
+		if n.size()<17 or not n[12]:continue
+		var h=maxf(2.,85.*n[13]/n[12])
+		line(658+i*21,602-h,14,h,C.cyan)
+	layer=self
 func details(i):
 	var n=items[i][1]
 	report.text=LIST[items[i][0]+1]+"    /    "+TITLES[n[1]]+"\n\n"+n[0]+"      "+("胜利" if n[2] else "失利")+"\n\n击败 %d    阵亡 %d    助攻 %d    伤害 %d"%[n[3],n[4],n[5],n[6]]
 	if n.size()>=12:report.text+="\n\n"+stats.LABELS[n[8]]+"    /    连击 %d    MVP %d    用时 %d 秒"%[n[9],n[10],n[11]]
+	if n.size()>=17:report.text+="\n\n命中率 %s     头部 %d     防护吸收 %d"%[stats.percent(n[13],n[12]),n[14],n[16]]
 	pop.show()
 	if not data.reduce:Motion.appear(pop)
 func on_back():
+	if analytics and analytics.visible:
+		analytics.hide()
+		return true
 	if pop.visible:
 		pop.hide()
 		return true

@@ -119,7 +119,7 @@ func navigation():
 	u.open("home")
 	press("options")
 	press("defaults")
-	for i in 9:
+	for i in 11:
 		press("tab"+str(i))
 		for r in u.screen.groups[i]:
 			press("plus"+r[0])
@@ -150,7 +150,7 @@ func navigation():
 	press("options")
 	press("defaults")
 	press("apply")
-	print("PASS page flow, controls, Unicode, 24 models, 9 tabs, swap, cancel and restart checked")
+	print("PASS page flow, controls, Unicode, 24 models, 11 tabs, swap, cancel and restart checked")
 func exercise():
 	g.contest.cfg.kind=1
 	g.contest.cfg.need=1

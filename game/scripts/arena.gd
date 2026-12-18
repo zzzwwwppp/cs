@@ -73,7 +73,8 @@ func _ready() -> void:
 		prop.position = Vector3(0.19, 1.14, -0.43)
 		prop.rotation_degrees = Vector3(-14, 42, 7)
 	for pos in [Vector3(0, 0, 10), Vector3(13, 0, 15), Vector3(-13, 0, 14), Vector3(0,0,-8), Vector3(14,0,6)]:
-		var bot := StaticBody3D.new()
+		var bot := preload("res://scripts/combat/dummy.gd").new()
+		bot.uid=-100-targets.size()
 		add_child(bot)
 		bot.position = pos
 		bot.rotation.y = PI
@@ -96,7 +97,8 @@ func mode(menu: bool, solo: bool) -> void:
 		bot.position=Vector3(pad[0],0,pad[1])
 		bot.visible = solo
 		bot.collision_layer = 4 if solo else 0
-		bot.set_meta("hp", 100)
+		bot.origin=bot.position
+		bot.reset_target()
 		bot.set_meta("wake", 0.0)
 
 func tick_targets(delta: float) -> void:
@@ -109,7 +111,7 @@ func tick_targets(delta: float) -> void:
 			if t <= 0.0:
 				bot.show()
 				bot.collision_layer = 4
-				bot.set_meta("hp", 100)
+				bot.reset_target()
 
 func _process(delta: float) -> void:
 	if not preview.visible:
@@ -140,6 +142,8 @@ func load_level(id: int) -> void:
 	var terrain := StaticBody3D.new()
 	district.add_child(terrain)
 	var layout: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s.json"%("arena" if id==0 else LEVELS[id])))
+	var codes=JSON.parse_string(FileAccess.get_file_as_string("res://scripts/combat/surface%d.json"%id))
+	terrain.set_meta("materials27",PackedInt32Array(codes))
 	for b in layout:
 		var shape := CollisionShape3D.new()
 		var block := BoxShape3D.new()

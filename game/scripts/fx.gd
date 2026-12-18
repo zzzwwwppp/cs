@@ -1,18 +1,24 @@
 extends Node3D
 
 # Reuse bounded banks of streaks, chips and surface marks.
-var banks := [[],[],[]]
-var cursors := [0,0,0]
+const Impact=preload("res://scripts/combat/impact_effects.gd")
+var banks := [[],[],[],[]]
+var cursors := [0,0,0,0]
 var quality := 2
 
 func borrow(bank: int, pos: Vector3, tint: Color, life: float) -> MeshInstance3D:
 	var set_: Array = banks[bank]
-	var limit: int = [12,48,24][bank]*(quality+1)
+	var limit: int = [12,48,24,5][bank]*(quality+1)
 	var idx: int = cursors[bank]%limit
 	cursors[bank] = idx+1
 	if idx>=set_.size():
 		var node := MeshInstance3D.new()
-		node.mesh = BoxMesh.new() if bank!=2 else CylinderMesh.new()
+		node.mesh = TorusMesh.new() if bank==3 else BoxMesh.new() if bank!=2 else CylinderMesh.new()
+		if bank==3:
+			node.mesh.rings=24
+			node.mesh.ring_segments=5
+			node.mesh.inner_radius=.46
+			node.mesh.outer_radius=.5
 		if bank==2:
 			node.mesh.radial_segments=8
 			node.mesh.rings=1
@@ -26,6 +32,7 @@ func borrow(bank: int, pos: Vector3, tint: Color, life: float) -> MeshInstance3D
 	piece.transform=Transform3D(Basis.IDENTITY,pos)
 	piece.material_override.albedo_color=tint
 	piece.set_meta("ttl",life)
+	if bank==1:piece.set_meta("fade",false)
 	piece.show()
 	return piece
 
@@ -49,13 +56,17 @@ func reset() -> void:
 	for child in get_children(): child.hide()
 
 func _process(dt: float) -> void:
-	for bank in 3:
+	for bank in 4:
 		for node in banks[bank]:
 			if not node.visible: continue
 			var ttl: float=node.get_meta("ttl")-dt
 			node.set_meta("ttl",ttl)
 			if ttl<=0: node.hide()
+			elif bank==3:
+				var span=.09+(.47-ttl)*2.3
+				node.scale=Vector3(span,.14,span)
 			elif bank==1:
+				if node.get_meta("fade"):node.scale*=exp(-4.*dt)
 				var v: Vector3=node.get_meta("v")+Vector3.DOWN*dt*10
 				node.position+=v*dt
 				node.set_meta("v",v)

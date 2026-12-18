@@ -1,7 +1,10 @@
-# 跃港行动 2.6 美术资源与许可记录
+# 跃港行动 2.7 美术资源与许可记录
 
 | 范围 | 来源 | 许可与使用说明 |
 | --- | --- | --- |
+| 战斗声音 | tools/combat27/audio.py 合成的 38 个单声道 WAV | 原创程序合成，无外部音频采样。中文播报沿用系统语音，包内不含语音引擎或声音库 |
+| 分层受击动作 | tools/combat27/reactions.py、art/combat/reactions.blend | 在本项目深蓝骨架上编制的 10 个原创 Action，Godot 转换脚本为 game/tests/reactions27.gd |
+| 反馈标志、分区人体图、实拍 | game/scripts/combat、game/ui/hud、preview/v27 | 原创 CanvasItem 绘图，截图和视频均从本工程运行时采集 |
 | 深蓝、寒锋、赤沙、暗影，黑色和棕色手套 | 本项目的 tools/hd/people.py、hands.py 和 meshlib.py | 项目原创生成，未引入第三方人体网格或服饰资产 |
 | 15 款虚构装备高清与简化外观 | 本项目的 tools/hd/devices.py | 项目原创生成，未提取其他游戏资产或品牌标志 |
 | 贴图及烘焙源 | tools/hd/bake.py、relief.py | 由程序生成并用 Blender Cycles 投射橡胶表面。未下载外部纹理或 CC0 库 |

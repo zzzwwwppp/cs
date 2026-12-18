@@ -39,6 +39,8 @@ func run() -> void:
 	await frames(8)
 	var p=game.me
 	check(p.hp==100 and p.camera.current and game.solo,"solo spawn")
+	# V2.7: an eye-level shot reaches the head. This regression still checks four chest hits.
+	p.pitch=asin(p.eye().direction_to(game.arena.targets[0].position+Vector3.UP*1.34).y)
 	for i in 4:
 		click()
 		await frames(11)

@@ -1,6 +1,7 @@
 extends Control
 
 const UI=preload("res://ui/themes/palette.gd")
+var after_action=preload("res://ui/hud/after_action.gd").new()
 var combat=preload("res://ui/hud/combat.gd").new()
 const PAGES={"setup":preload("res://ui/menus/match_options.gd"),"people":preload("res://ui/menus/match_options.gd"),"ballot":preload("res://ui/menus/match_options.gd"),"pause":preload("res://ui/menus/match_options.gd"),"settings":preload("res://ui/settings/options.gd"),"profile":preload("res://ui/results/profile.gd"),"score":preload("res://ui/results/score.gd"),"end":preload("res://ui/results/score.gd"),"inventory":preload("res://ui/inventory/armory.gd"),"shop":preload("res://ui/inventory/armory.gd"),"heroes":preload("res://ui/inventory/agents.gd"),"room":preload("res://ui/lobby/room.gd"),"loading":preload("res://ui/lobby/loading.gd"),"modes":preload("res://ui/menus/launch.gd"),"maps":preload("res://ui/menus/launch.gd"),"robots":preload("res://ui/menus/launch.gd"),"host":preload("res://ui/menus/launch.gd"),"askquit":preload("res://ui/menus/launch.gd"),"connecting":preload("res://ui/menus/launch.gd"),"join":preload("res://ui/lobby/browser.gd"),"home":preload("res://ui/menus/home.gd")}
 var screen
@@ -53,7 +54,7 @@ var address_box := LineEdit.new()
 var message := ""
 var ttl := 0.0
 var glare := 0.0
-var hit := 0.0
+var feedback=preload("res://scripts/combat/hit_feedback.gd").new()
 var damage := 0.0
 var last_hp := 100
 var logbook := []
@@ -129,7 +130,7 @@ func reset() -> void:
 	overlay.reset()
 	glare=0
 	logbook.clear()
-	hit = 0
+	feedback.clear()
 	damage = 0
 	last_hp = 100
 	ttl = 0
@@ -313,6 +314,9 @@ func do_action(id: String) -> void:
 		"quit": get_tree().quit()
 
 func _input(event: InputEvent) -> void:
+	if after_action.handle(self,event):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and not event.echo and game.active and page in ["play","score"] and game.prefs.translate(event.physical_keycode)==KEY_TAB:
 		if event.pressed and page=="play":open("score")
 		elif not event.pressed and page=="score":open("play")
@@ -352,12 +356,13 @@ func _process(dt: float) -> void:
 	overlay.update(game,dt)
 	combat.step(self,dt)
 	glare = maxf(0,glare-dt)
-	hit = maxf(0,hit-dt)
+	feedback.tick(self,dt)
+	after_action.tick(self)
 	damage = maxf(0,damage-dt)
 	ttl -= dt
 	if game.me:
 		if last_hp>game.me.hp:
-			damage = 0.35
+			damage = 0.35*state.hurt*.01
 		last_hp = game.me.hp
 	for entry in logbook:
 		entry[3] -= dt
@@ -478,22 +483,23 @@ func hud() -> void:
 	if p.hp>0:
 		if p.aim:
 			scope(p)
-			if hit>0: draw_circle(mid,10,GOLD,false,2.3)
 		else:
 			game.prefs.cross(self,mid,p.recoil*6+p.speed*.6)
-			if hit>0:
-				for v in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
-					var d:Vector2=v.rotated(PI/4)
-					draw_line(mid+d*(8+hit*25),mid+d*(16+hit*25),GOLD,3,true)
+		feedback.draw(self)
+		game.training.draw(self)
 		if p.reload_left>0:
 			label(640,423,"换弹中",17,MILK,bold,true)
 			rect(578,435,124,5,INK)
 			rect(578,435,124*(1-p.reload_left/p.spec.load_time),5,GOLD)
 		elif p.ammo[p.slot]==0:
 			label(640,420,"按 R 换弹" if p.slot<15 else "已用完   /   B 补给",18,GOLD,bold,true)
+		elif p.slot<15 and p.ammo[p.slot]<=ceil(p.spec.capacity*.2):
+			label(640,423,"弹药不足",16,GOLD,bold,true)
 		if p.protection>0:
 			label(640,503,"复活保护",19,MINT,bold,true)
-	elif game.contest.cfg.kind==1 or game.contest.observers.has(p.uid):
+	elif after_action.shown(self):
+		after_action.draw(self)
+	elif game.contest.cfg.kind==1 or game.contest.observers.has(p.uid) or feedback.spectating:
 		game.contest.watch.draw(self)
 	else:
 		rect(0,300,1280,120,Color(INK,0.86))

@@ -25,16 +25,59 @@ var twist=0.
 var sector=0
 var look_mix=0.
 
-func prepare(id: int):
-	if not models.has(id):models[id]=load("res://assets/hd/characters/"+KEYS[id]+".glb")
-	var model=models[id].instantiate()
+const SHOCK=preload("res://scripts/combat/reactions.res")
+var shock_time=0.
+var strength=0.
+var reaction=""
+func react(e):
+	var clip="body"
+	var part=e.zone
+	if part==0:clip="visor" if e.absorbed else "head"
+	elif e.absorbed:clip="guard"
+	elif part>=9:clip="legL" if part%2 else "legR"
+	elif part>=3:clip="armL" if part%2 else "armR"
+	elif e.side!=0:clip="sideL" if e.side<0 else "sideR"
+	reaction=clip
+	tree.set("parameters/Reaction/transition_request",clip)
+	strength=clampf(.37+(e.loss+e.absorbed)*.011,.42,1.)
+	shock_time=.30
+
+func layer(graph):
+	var select=AnimationNodeTransition.new()
+	select.allow_transition_to_self=true
+	select.xfade_time=.028
+	var clips=SHOCK.get_animation_list()
+	select.input_count=clips.size()
+	graph.add_node("Reaction",select,Vector2(238,310))
+	for i in clips.size():
+		var clip=clips[i]
+		select.set_input_name(i,clip)
+		select.set_input_reset(i,true)
+		var anim=AnimationNodeAnimation.new()
+		anim.animation="shock/"+clip
+		graph.add_node("rx_"+clip,anim,Vector2(-150,2300+120*i))
+		graph.connect_node("Reaction",i,"rx_"+clip)
+	var add=AnimationNodeAdd2.new()
+	add.filter_enabled=true
+	for bone in ["Spine","Chest","Neck","Head","UpperArmL","UpperArmR","ForearmL","ForearmR","ThighL","ThighR","ShinL","ShinR"]:
+		add.set_filter_path(NodePath("Rig/Skeleton3D:"+bone),true)
+	graph.add_node("Impulse",add,Vector2(660,70))
+	graph.connect_node("Impulse",0,"Rate")
+	graph.connect_node("Impulse",1,"Reaction")
+	graph.connect_node("output",0,"Impulse")
+
+const BARE=preload("res://scripts/combat/rig.tscn")
+func prepare(id: int,bare=false):
+	if not bare and not models.has(id):models[id]=load("res://assets/hd/characters/"+KEYS[id]+".glb")
+	var model=BARE.instantiate() if bare else models[id].instantiate()
 	# Preserve the exported skeleton path for the shared animation library.
 	add_child(model)
-	Surface.finish(model)
+	if not bare:Surface.finish(model)
 	sk=model.find_child("Skeleton3D",true,false)
 	var ap=AnimationPlayer.new()
 	model.add_child(ap)
 	ap.add_animation_library("",load("res://assets/hd/humanoid.res"))
+	ap.add_animation_library("shock",SHOCK)
 	tree=AnimationTree.new()
 	model.add_child(tree)
 	tree.anim_player=tree.get_path_to(ap)
@@ -52,7 +95,7 @@ func prepare(id: int):
 		graph.add_node(MOVES[j],anim,Vector2(-160,135*j))
 		graph.connect_node("Pose",j,MOVES[j])
 	graph.connect_node("Rate",0,"Pose")
-	graph.connect_node("output",0,"Rate")
+	layer(graph)
 	tree.tree_root=graph
 	tree.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	tree.active=true
@@ -68,6 +111,9 @@ func play(next: String,rate:=1.) -> void:
 
 func advance(dt: float) -> void:
 	clock+=dt
+	if shock_time>0.:
+		shock_time=maxf(0.,shock_time-dt)
+		tree.set("parameters/Impulse/add_amount",strength*smoothstep(0.,.065,shock_time))
 	tree.advance(dt)
 	plant(dt)
 	if rest_arms or not prop:relax(dt)
@@ -114,9 +160,6 @@ func step(p,dt: float,travel: Vector3,turn: float) -> void:
 	elif p.victory:
 		transient=0
 		upper_pitch=-.53*celebrate
-	elif memory>p.hp:
-		next="hit"
-		transient=.25
 	elif p.draw_time>.18 and action!="draw":
 		next="draw"
 		transient=.25

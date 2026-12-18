@@ -2,7 +2,7 @@ import zipfile
 from pathlib import Path
 import os
 os.chdir(Path(__file__).resolve().parent.parent)
-dst=Path('build/PortShift-V2.6-Source.zip')
+dst=Path('build/PortShift-V2.7-Source.zip')
 dst.parent.mkdir(exist_ok=True)
 paths=[Path(p) for p in ['README.md','PLAY.txt','.gitignore','GALLERY.md','CHANGELOG.md','TEST_REPORT.md','PROGRESS.md','ART_LICENSES.md'] if Path(p).exists()]
 for folder in ['game','tools','art','preview','tests']:

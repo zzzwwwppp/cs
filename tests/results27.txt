@@ -1,0 +1,262 @@
+Port Shift 2.7   /   Godot 4.6.1   /   Windows x64   /   2026-12-17
+Selected console lines. Host IP omitted. See TEST_REPORT.md for environment warnings.
+
+[check27combat.txt]
+PASS zones27 ZONES CHECKS 1085 ERRORS 0
+PASS damage27 DAMAGE CHECKS 32 ERRORS 0
+PASS feedback27 FEEDBACK 38 streams + merge/decay/occlusion/permissions ERRORS 0
+PASS blend27 BLEND 10 actions x 4 poses, 60 successive events ERRORS 0
+PASS input27 INPUT 15 prediction, interruption and return ERRORS 0
+PASS impact27 SURFACES 444 solids, 11 effects x 4 qualities, normals, pool limits and expiry ERRORS 0
+PASS report27 REPORT + CAREER ERRORS 0
+PASS training27 TRAINING ERRORS 0
+2.7 failures []
+
+[check27.txt]
+PASS classic24 warnings 0
+PASS personal24 warnings 0
+PASS zones24 warnings 0
+PASS flags24 warnings 0
+PASS rotation24 warnings 0
+PASS stats24 warnings 0
+PASS sites24 warnings 0
+PASS doors25 warnings 0
+PASS matrix24 warnings 1
+PASS round23 warnings 0
+PASS squad23 warnings 0
+PASS controls warnings 0
+PASS input23 warnings 0
+PASS poses23 warnings 0
+PASS audio23 warnings 0
+PASS solo warnings 0
+PASS items warnings 0
+PASS optics warnings 0
+PASS levels warnings 0
+PASS hd_ui warnings 0
+PASS hd_probe warnings 0
+PASS complete24 warnings 0
+22/22 completed. Logs in E:\cs\.work\check24
+
+[check24/complete24.log]
+PASS 1 team=[7, 13] leader=20 time=680 armored=true rounds=20
+PASS 2 team=[0, 0] leader=30 time=201 armored=false rounds=1
+PASS 3 team=[114, 200] leader=15 time=111 armored=false rounds=1
+PASS 4 team=[2, 3] leader=3 time=33 armored=false rounds=1
+PASS 5 team=[0, 0] leader=15 time=87 armored=false rounds=1
+PASS 0 team=[30, 27] leader=11 time=63 armored=false rounds=1
+COMPLETE ERRORS 0
+
+[check24/matrix24.log]
+MATRIX 0 hosted + 5 maps, cumulative errors 0
+MATRIX 1 hosted + 5 maps, cumulative errors 0
+MATRIX 2 hosted + 5 maps, cumulative errors 0
+MATRIX 3 hosted + 5 maps, cumulative errors 0
+MATRIX 4 hosted + 5 maps, cumulative errors 0
+MATRIX 5 hosted + 5 maps, cumulative errors 0
+RESTART nodes 329 -> 322 memory 301150744 -> 301144637
+MATRIX ERRORS 0
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+
+[matrix27.txt]
+MATRIX 0 hosted + 5 maps, cumulative errors 0
+MATRIX 1 hosted + 5 maps, cumulative errors 0
+MATRIX 2 hosted + 5 maps, cumulative errors 0
+MATRIX 3 hosted + 5 maps, cumulative errors 0
+MATRIX 4 hosted + 5 maps, cumulative errors 0
+MATRIX 5 hosted + 5 maps, cumulative errors 0
+RESTART nodes 329 -> 322 memory 294488528 -> 294486629
+MATRIX ERRORS 0
+
+[layout27.txt]
+PASS page flow, controls, Unicode, 24 models, 11 tabs, swap, cancel and restart checked
+PASS shop, receipt, score, rematch, history, pause checked
+STRESS 100 changes widgets=1707 start=418.451250076294 end=418.451490402222 peak=447.791878700256
+INTERFACE TEST pressed=366 errors=0
+
+[sizes27.txt]
+SIZE (1280, 720) window=(1280, 720) hitboxes=158 errors=0
+SIZE (1366, 768) window=(1366, 768) hitboxes=160 errors=0
+SIZE (1600, 900) window=(1600, 900) hitboxes=160 errors=0
+SIZE (1920, 1080) window=(1920, 1080) hitboxes=160 errors=0
+SIZE (1920, 1200) window=(1920, 1200) hitboxes=160 errors=0
+SIZE (2560, 1440) window=(2560, 1440) hitboxes=160 errors=0
+SIZE (2560, 1080) window=(2560, 1080) hitboxes=160 errors=0
+SIZE (3440, 1440) window=(3440, 1440) hitboxes=160 errors=0
+SIZE (3840, 2160) window=(3840, 2160) hitboxes=160 errors=0
+SIZES controls=1438 rollback=(1920, 1080)
+INTERFACE TEST pressed=0 errors=0
+
+[lan27.log]
+PASS host room creation
+PASS host initial host
+PASS host client pulse defeated host
+PASS host 24 delayed ENet duplicates injected
+PASS host 3s respawn 3000
+PASS host new spawn
+PASS host ten peers balanced
+PASS host disconnect removal
+PASS host equipment, crouch, position, pitch
+PASS host end at 30
+FINISHED host
+PASS client client team and roster
+PASS client authoritative KO and ammo
+PASS client reload and roster
+PASS client dedup delayed feedback
+PASS client result synced
+PASS client rematch synced
+PASS client host left
+FINISHED client
+PASS extra0 late join score
+FINISHED extra0
+PASS extra1 late join score
+FINISHED extra1
+PASS extra2 late join score
+FINISHED extra2
+PASS extra3 late join score
+FINISHED extra3
+PASS extra4 late join score
+FINISHED extra4
+PASS extra5 late join score
+FINISHED extra5
+PASS extra6 late join score
+FINISHED extra6
+PASS extra7 late join score
+FINISHED extra7
+
+[full27.txt]
+host 30 @ 135594
+ROUND_COMPLETE host
+client 30 @ 134307
+ROUND_COMPLETE client
+
+[sync27.log]
+PASS host zone plus drop
+PASS host remote optic + cost
+PASS host two requests one owner
+PASS host map cleared
+FINISHED host
+PASS client initial map and economy
+PASS client client balance
+PASS client replicated smoke, armor and pickup
+PASS client switch neon and reset
+PASS client second switch and basic kit
+FINISHED client
+PASS extra0 initial map and economy
+PASS extra0 replicated smoke, armor and pickup
+PASS extra0 switch neon and reset
+PASS extra0 second switch and basic kit
+FINISHED extra0
+
+[room27.log]
+PASS host team delivery, ready and bot vacated + client appearance
+PASS host loaded countdown
+PASS host team privacy + bot refill + glass
+PASS host midgame join
+PASS host kick
+FINISHED host 5 play play 10
+PASS visible room, filter, favorite and manual address
+PASS client bad password rejected
+PASS client bad version rejected
+PASS client authenticated mixed lobby + host appearance
+PASS client same team
+PASS client team and vote
+PASS client map ack
+PASS chat all, team ping, throttle
+PASS client left
+PASS client reconnect
+PASS client late state + broken pane
+FINISHED client 9 home play 0
+
+[network27.log]
+PASS step 1 stage 0 kind 1 phase waiting map 0
+PASS step 2 stage 1 kind 1 phase live map 1
+PASS step 3 stage 1 kind 1 phase live map 1
+PASS step 4 stage 1 kind 3 phase live map 1
+PASS step 5 stage 2 kind 3 phase live map 1
+PASS step 6 stage 2 kind 4 phase live map 1
+PASS step 7 stage 3 kind 4 phase live map 1
+PASS step 8 stage 3 kind 4 phase live map 1
+PASS step 9 stage 4 kind 4 phase live map 4
+FINISHED 9 phase live
+PASS step 1 stage 0 kind 1 phase waiting map 0
+PASS step 2 stage 1 kind 1 phase buy map 1
+PASS synchronized door
+PASS step 3 stage 1 kind 1 phase live map 1
+PASS step 4 stage 1 kind 1 phase live map 1
+PASS synchronized ABC
+PASS step 5 stage 2 kind 3 phase live map 1
+PASS synchronized flags
+PASS step 6 stage 3 kind 4 phase live map 1
+FINISHED 6 phase live
+
+[bench27c.txt]
+OpenGL API 3.3.0 NVIDIA 572.16 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1060 6GB
+BENCH size=(1920, 1080) adapter=NVIDIA GeForce GTX 1060 6GB quality=2 players=10
+BENCH sample_15 n=8000 mean_us=5.689
+BENCH nearest_15 n=8000 mean_us=7.137
+BENCH trace_10_players n=2500 mean_us=23.916
+BENCH animation_idle n=1200 mean_us=9.787
+BENCH animation_with_layer n=1200 mean_us=11.169
+BENCH pool_burst n=900 mean_us=35.346
+BENCH pool_update n=200 mean_us=242.405
+BENCH pool nodes [0, 144, 72, 15]
+BENCH audio_play n=48 mean_us=45.625
+BENCH audio pool 14+24
+BENCH gameplay 480 frames mean_fps=328.87 p95_ms=3.83 static_MiB=111.95 to 112.12
+BENCH completed
+
+[frames27final.txt]
+SAVED zones
+IMPACT armor actual=1 hp=0 absorbed=25 KO=false
+SAVED armor
+IMPACT shatter actual=2 hp=3 absorbed=25 KO=false
+SAVED shatter
+IMPACT helmet actual=0 hp=38 absorbed=25 KO=false
+SAVED helmet
+IMPACT head actual=0 hp=59 absorbed=0 KO=true
+SAVED head
+IMPACT helmet2 actual=0 hp=38 absorbed=25 KO=false
+SAVED helmet2
+IMPACT combo actual=0 hp=62 absorbed=0 KO=true
+SAVED combo
+IMPACT leg actual=9 hp=21 absorbed=0 KO=false
+SAVED leg
+IMPACT gold actual=0 hp=63 absorbed=0 KO=false
+SAVED gold
+SAVED moving
+SURFACE metal id=3
+SAVED metal
+SURFACE wood id=4
+SAVED wood
+IMPACT scope actual=0 hp=65 absorbed=0 KO=false
+SAVED scope
+SAVED settings
+IMPACT duel actual=1 hp=25 absorbed=0 KO=false
+SAVED duel
+SAVED report
+RESULT capture [28, 30]
+SAVED end
+SAVED profile
+
+[movie27.txt]
+721 frames at 30 FPS (movie length: 00:00:24:01), recorded in 00:00:18 (133% of real-time speed).
+CPU render time: 1.02 seconds (average: 1.41 ms/frame)
+GPU render time: 3.99 seconds (average: 5.53 ms/frame)
+
+[blend27.txt]
+
+[PortShift-V2.7.exe --offline-check]
+V27_UI screens=11 icons=24
+V27_COMBAT head=0 absorbed=25 life_loss=38 assets=true
+V27_START players=10 map=0 page=play
+V27_RESULT score=[30, 28] winner=0 page=end seconds=70.6166666666639
+V27_RESTART ok=true players=10 score=[0, 0]
+V27_MAP 0 slots=15 textures=84 ok=true
+V27_MAP 1 slots=15 textures=90 ok=true
+V27_MAP 2 slots=11 textures=60 ok=true
+V27_MAP 3 slots=13 textures=66 ok=true
+V27_MAP 4 slots=13 textures=72 ok=true
+
+[ffprobe]
+stream|codec_name=h264|width=1280|height=720|duration=24.033333|nb_frames=721
+stream|codec_name=aac|duration=24.033000|nb_frames=1128

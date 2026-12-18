@@ -37,8 +37,8 @@ func hurt(me,source):
 func point(game):
 	combo=combo+1 if chain>0 else 1
 	chain=4.5
-	if combo>=2:
-		game.sound.play("combo")
+	if combo>=2 and game.ui.state.chain:
+		game.sound.combat.play(game.sound,"chain")
 		game.sound.speak(combo_text())
 
 func combo_text():

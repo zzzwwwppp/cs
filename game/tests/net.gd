@@ -8,6 +8,7 @@ var revive_at := 0
 var at := 0
 var complete := false
 var big := false
+var resent=0
 
 func _initialize() -> void:
 	role = OS.get_cmdline_user_args()[0]
@@ -78,7 +79,13 @@ func host(now: int) -> void:
 				revive_at = now
 				mode = 2
 		2:
+			if resent<3 and now-revive_at>[180,450,820][resent]:
+				var replay=game.damage_rules.last.duplicate()
+				replay.erase("report")
+				for i in 8:game.combat_event.rpc_id(replay.attacker,replay)
+				resent+=1
 			if game.me.hp==100:
+				check(resent==3,"24 delayed ENet duplicates injected")
 				check(abs(now-revive_at-3000)<280,"3s respawn "+str(now-revive_at))
 				check(game.me.position.x>10,"new spawn")
 				print("ADD_EIGHT")
@@ -137,6 +144,7 @@ func client(now: int) -> void:
 		2:
 			if game.score[0]==29:
 				check(game.me.ammo[0]==24 and game.players.size()==2,"reload and roster")
+				check(game.ui.feedback.confirmations==game.contest.stats.row(game.me).hits and game.ui.feedback.confirmations>0 and not game.ui.feedback.numbers,"dedup delayed feedback")
 				game.action(102)
 				game.me.position.x=1.0
 				game.me.pitch=0.08

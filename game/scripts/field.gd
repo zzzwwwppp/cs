@@ -149,7 +149,7 @@ func affect(e: Dictionary) -> void:
 				elif game.squad.brains.has(p.uid):game.squad.brains[p.uid].blind=spec.duration*factor
 				else: blind.rpc_id(p.uid,spec.duration*factor)
 		else:
-			game.damage(owner,p,spec.power)
+			game.damage(owner,p,spec.power,-1,dest,e.id)
 
 @rpc("authority","call_remote","reliable")
 func blind(duration: float) -> void:

@@ -46,8 +46,18 @@ func clear_life(p):
 func row(p):
 	var table=ctx.state.get("stats",{})
 	if not table.has(p.uid):
-		table[p.uid]={"assists":0,"damage":0,"mvps":0,"chain":0,"record":0,"points":0,"ping":0}
+		table[p.uid]={"assists":0,"damage":0,"mvps":0,"chain":0,"record":0,"points":0,"ping":0,"shots":0,"hits":0,"heads":0,"head_kos":0,"absorbed":0,"regions":PackedInt32Array([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0])}
 	return table[p.uid]
+func strike(p,q,e):
+	var r=row(p)
+	if e.zone>=0:
+		r.hits+=1
+		r.heads+=int(e.zone==0)
+		r.head_kos+=int(e.zone==0 and e.kill)
+		r.regions[e.zone]+=1
+	r.absorbed+=e.absorbed
+	if q is StaticBody3D:r.damage+=e.loss
+	else:record_hit(p,q,e.loss)
 func record_hit(p,q,amount):
 	if amount<=0:return
 	if not hits.has(q.uid):hits[q.uid]={}
@@ -103,6 +113,24 @@ func award():
 	if mvp and ctx.cfg.kind!=1:row(mvp).mvps+=1
 func character(p):
 	return p.variant+(0 if p.team else 2)
+const EXTRA=["shots","hits","heads","head_kos","absorbed","damage"]
+func merge_combat(data,r):
+	for key in EXTRA:data[key]=data.get(key,0)+r.get(key,0)
+	data.peak=maxi(data.get("peak",0),r.get("peak",r.get("damage",0)))
+	data.record=maxi(data.get("record",0),r.get("record",0))
+	if not data.has("regions"):
+		data.regions=PackedInt32Array()
+		data.regions.resize(15)
+	if r.has("regions"):
+		for i in 15:data.regions[i]+=r.regions[i]
+func combat_totals(filter):
+	var data={}
+	merge_combat(data,{})
+	for key in profiles:
+		if filter<0 or key==filter:merge_combat(data,profiles[key].get("combat",{}))
+	return data
+static func percent(num,den):
+	return "%.1f%%"%(100.*num/den) if den else "—"
 func record():
 	if OS.get_cmdline_user_args().has("--offline-check"):return false
 	var p=game.me
@@ -112,6 +140,8 @@ func record():
 	var id=6 if game.solo and not game.squad.offline else ctx.cfg.kind
 	var data=profiles.get(id,{"plays":0,"seconds":0,"wins":0,"kills":0,"deaths":0,"assists":0,"best":0,"mvps":0,"chars":[0,0,0,0],"maps":[0,0,0,0,0],"recent":[]})
 	var r=row(p)
+	if not data.has("combat"):data.combat={}
+	merge_combat(data.combat,r)
 	data.plays+=1
 	data.seconds+=maxi(0,int(ctx.elapsed-float(ctx.members[p.uid])))
 	data.wins+=int(ctx.won(p))
@@ -122,7 +152,7 @@ func record():
 	data.mvps+=r.mvps
 	data.chars[character(p)]+=1
 	data.maps[game.map_id]+=1
-	data.recent.push_front([Time.get_datetime_string_from_system(false,true).substr(5,11),game.map_id,ctx.won(p),p.kills,p.deaths,r.assists,r.damage,Time.get_datetime_string_from_system(),character(p),r.record,r.mvps,maxi(0,int(ctx.elapsed-float(ctx.members[p.uid])))])
+	data.recent.push_front([Time.get_datetime_string_from_system(false,true).substr(5,11),game.map_id,ctx.won(p),p.kills,p.deaths,r.assists,r.damage,Time.get_datetime_string_from_system(),character(p),r.record,r.mvps,maxi(0,int(ctx.elapsed-float(ctx.members[p.uid]))),r.shots,r.hits,r.heads,r.head_kos,r.absorbed])
 	if data.recent.size()>20:data.recent.pop_back()
 	if not data.has("usage"):data.usage={}
 	if clock_token==key:

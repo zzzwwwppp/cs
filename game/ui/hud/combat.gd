@@ -3,11 +3,9 @@ const C=preload("res://ui/themes/palette.gd")
 var old_slot=-1
 var ease=0.
 var amount=0
-var number_time=0.
 var boxes={}
 func step(u,dt):
 	ease=maxf(0.,ease-dt)
-	number_time=maxf(0.,number_time-dt)
 	if u.game.me and old_slot!=u.game.me.slot:
 		old_slot=u.game.me.slot
 		ease=0. if u.state.reduce else .19
@@ -78,15 +76,19 @@ func draw(u):
 			u.label(1137,y+23,r[1],15,Color(C.white,a),u.bold,false,116)
 	if p.hp>0:
 		anchor(u,Vector2(24,696),k,pad*Vector2(-.78,.78))
-		var low=p.hp<31
+		var low=cfg.alert and p.hp<31
 		block(u,26,620,288,75,Color("6a1a21e6") if low else Color("0c141ee4"))
 		u.draw_texture_rect(c.stats.portraits[c.stats.character(p)],Rect2(32,627,60,60),false)
 		u.rect(26,620,4,75,u.TEAM[p.team])
 		icon(u,"plus",102,638,23,C.red if low else C.green)
 		u.label(129,662,str(p.hp),33,C.white,u.display)
-		icon(u,"armor",214,639,21,C.cyan)
-		u.label(241,661,str(p.armor),26,C.white,u.display)
-		if p.helmet:icon(u,"hero",282,640,19,C.cyan)
+		for i in 2:
+			var value=p.armor if i==0 else p.helmet
+			var x=192+58*i
+			var col=C.cyan if value else C.red if u.feedback.broken>0 and (i==1)==("头盔" in u.feedback.own_break) else C.muted
+			icon(u,"armor" if i==0 else "hero",x,641,19,col)
+			if not value:u.draw_line(Vector2(x,660),Vector2(x+20,640),col,2.,true)
+			u.label(x+22,659,str(value),18,col,u.display)
 		for i in 10:
 			u.rect(103+i*19.5,676,17,5,C.line)
 			u.rect(103+i*19.5,676,17*clampf((p.hp-i*10)*.1,0,1),5,C.red if low else C.green)
@@ -98,7 +100,7 @@ func draw(u):
 		u.draw_texture_rect(u.icons[p.slot],Rect2(925,625,123,66),false,Color(1.6,1.6,1.6))
 		u.label(1054,653,p.spec.title,17,C.white,u.bold,false,79)
 		u.label(1054,677,p.spec.sight_text() if p.slot<15 else "左键使用",13,C.muted,u.font,false,82)
-		u.label(1173,671,"%02d"%p.ammo[p.slot] if p.slot!=22 else "∞",36,C.orange,u.bold,true)
+		u.label(1173,671,"%02d"%p.ammo[p.slot] if p.slot!=22 else "∞",36,C.red if p.slot<15 and p.ammo[p.slot]<=p.spec.capacity*.2 else C.orange,u.bold,true)
 		if p.slot!=22:u.label(1205,669,"/ %d"%p.spec.capacity,17,C.white,u.display)
 		if not small:
 			for i in 5:
@@ -111,11 +113,6 @@ func draw(u):
 					u.draw_texture_rect(u.icons[id],Rect2(x+14,581,47,25),false,Color(1.8,1.8,1.8))
 					if i>2:u.label(x+48,608,str(p.ammo[id]),12,C.white,u.bold)
 	reset(u)
-	if o.warning>0 and p.hp>0:u.draw_arc(Vector2(640,360),118,o.damage_dir-.43,o.damage_dir+.43,36,Color(C.red,minf(1,o.warning*2.)),6.,true)
-	if o.combo>=2 and o.chain>2. and cfg.feed:
-		block(u,551,165,178,37)
-		u.label(640,190,o.combo_text(),19,C.orange,u.bold,true)
-	if cfg.numbers and number_time>0:u.label(676,337+number_time*51,"−"+str(amount),20,C.orange,u.bold)
 	if not small and p.hp>0:
 		var target=g.interaction.pick(g,p)
 		if target:

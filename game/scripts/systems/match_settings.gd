@@ -11,6 +11,7 @@ const ABOUT=["先获 30 分，阵亡 3 秒后复活","每回合一条生命，�
 @export var swap=true
 @export var overtime=true
 @export var friendly=false
+@export var match_numbers=false
 @export var limit=0
 @export var personal=30
 @export var control=200
@@ -26,7 +27,7 @@ const ABOUT=["先获 30 分，阵亡 3 秒后复活","每回合一条生命，�
 @export var performance=300
 @export var objective=500
 @export var warmup=0
-const KEYS=["kind","cap","join","watch","seconds","buy","need","swap","overtime","friendly","limit","personal","control","flags","per_level","randomize","each_life","start","ceiling","win","loss","extra","performance","objective","warmup"]
+const KEYS=["match_numbers","kind","cap","join","watch","seconds","buy","need","swap","overtime","friendly","limit","personal","control","flags","per_level","randomize","each_life","start","ceiling","win","loss","extra","performance","objective","warmup"]
 func pack():
 	var out={}
 	for k in KEYS:out[k]=get(k)

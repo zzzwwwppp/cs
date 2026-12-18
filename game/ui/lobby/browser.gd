@@ -104,7 +104,7 @@ func sync_rows():
 	offset=clampi(offset,0,5*maxi(0,int((rows.size()-1)/5)))
 	next.disabled=offset+5>=rows.size()
 	prev.disabled=offset==0
-	count.text="找到 %d 个房间    ·    第 %d 页    ·    版本 2.6"%[rows.size(),offset/5+1]
+	count.text="找到 %d 个房间    ·    第 %d 页    ·    版本 2.7"%[rows.size(),offset/5+1]
 	for n in list.get_children():
 		list.remove_child(n)
 		n.queue_free()
@@ -122,7 +122,7 @@ func sync_rows():
 		var live=r.map>=0
 		if live:image(load("res://cards/%d.jpg"%r.map),6,y+6,77,43,true)
 		txt(r.name,93,y+1,146,28,15,C.white,0,true)
-		txt(r.owner+"   ·   "+("2.6" if live else "未发现"),93,y+27,151,24,12,C.muted)
+		txt(r.owner+"   ·   "+("2.7" if live else "未发现"),93,y+27,151,24,12,C.muted)
 		if live:
 			txt(TITLES[r.map],248,y+1,180,27,15)
 			txt(MODES[r.kind],248,y+26,160,24,13,C.muted)

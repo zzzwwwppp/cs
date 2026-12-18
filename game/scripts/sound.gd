@@ -2,6 +2,7 @@ extends Node
 
 var atmosphere := AudioStreamPlayer.new()
 var volume := 0.65
+var combat=preload("res://scripts/combat/combat_audio.gd").new()
 var samples := {}
 var pool: Array[AudioStreamPlayer] = []
 var cursor := 0
@@ -26,6 +27,7 @@ func bus(label:String,effect:AudioEffect):
 
 func _ready() -> void:
 	# Small original effects, generated once in memory.
+	combat.install(samples)
 	add_child(atmosphere)
 	game=get_parent()
 	headless=DisplayServer.get_name()=="headless"

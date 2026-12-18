@@ -14,7 +14,7 @@ func reset():
 	target=0
 	third=false
 func enabled():
-	return game.me and game.active and game.me.hp<=0 and game.victor<0 and game.room.phase=="play" and game.contest.cfg.watch and (game.contest.cfg.kind==1 or game.contest.observers.has(game.me.uid))
+	return game.me and game.active and game.me.hp<=0 and game.victor<0 and game.room.phase=="play" and game.contest.cfg.watch and (game.ui.feedback.spectating or game.contest.cfg.kind==1 or game.contest.observers.has(game.me.uid))
 func choices():
 	var ids=[]
 	for p in game.players.values():

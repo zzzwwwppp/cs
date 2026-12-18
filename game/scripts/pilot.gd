@@ -35,6 +35,25 @@ var last_click=-1
 var variant=0
 var voice_enabled=false
 var uid: int
+var rig
+var previous_root=Transform3D.IDENTITY
+func create_body(side):
+	if DisplayServer.get_name()=="headless":
+		var bare=Arena.Actor.new()
+		bare.prepare(variant,true)
+		return bare
+	return Arena.character(side,variant)
+func enable_rig():
+	if render_model is Arena.Actor:
+		rig=render_model
+	elif not rig:
+		rig=Arena.Actor.new()
+		rig.prepare(variant,true)
+		rig.prop=Node3D.new()
+		rig.add_child(rig.prop)
+		add_child(rig)
+	previous_root=global_transform
+
 
 func cancel_aim() -> void:
 	aim = 0
@@ -71,6 +90,10 @@ var pitch := 0.0
 var duck := false
 var speed := 0.0
 var mover := 0.0
+var visual
+var kick=0.
+var inspect_mix=0.
+var predict_left=0.
 var recoil := 0.0
 var render_model: Node3D
 var collider := CollisionShape3D.new()
@@ -111,11 +134,12 @@ func init(id: int, title: String, side: int, owned: bool) -> void:
 		fill.light_energy=1.23
 		fill.shadow_enabled=false
 	else:
-		render_model = Arena.character(team,variant)
+		render_model = create_body(team)
 		add_child(render_model)
 		render_model.top_level = true
 		render_model.add_child(hands)
 		if render_model is Arena.Actor: render_model.prop=hands
+	if get_parent().get("server") or not mine:enable_rig()
 	set_tool(0)
 
 func change_side(side:int):
@@ -128,17 +152,19 @@ func change_side(side:int):
 		return
 	render_model.remove_child(hands)
 	render_model.queue_free()
-	render_model=Arena.character(side,variant)
+	render_model=create_body(side)
 	add_child(render_model)
 	render_model.top_level=true
 	render_model.global_transform=global_transform
 	render_model.add_child(hands)
 	if render_model is Arena.Actor:render_model.prop=hands
+	enable_rig()
 
 func set_tool(index: int) -> void:
 	if spec and slot==index:
 		return
 	cancel_aim()
+	predict_left=0.
 	previous = slot
 	if previous not in pack or previous==index:
 		for spare in pack:
@@ -178,6 +204,12 @@ func spawn(pos: Vector3, number: int, shield: float) -> void:
 	cooldown = 0
 	reload_left = 0
 	recoil = 0
+	kick=0.
+	inspect_mix=0.
+	predict_left=0.
+	if rig and rig.tree:
+		rig.shock_time=0.
+		rig.tree.set("parameters/Impulse/add_amount",0.)
 	protection = shield
 	velocity = Vector3.ZERO
 	set_tool(preferred)
@@ -186,6 +218,7 @@ func spawn(pos: Vector3, number: int, shield: float) -> void:
 		camera.position.y = 1.56
 	else:
 		render_model.global_transform = global_transform
+	previous_root=global_transform
 	alive(true)
 
 func alive(on: bool) -> void:
@@ -248,6 +281,10 @@ func look_direction() -> Vector3:
 	return -Basis.from_euler(Vector3(pitch,rotation.y,0.0)).z
 
 func animate(dt: float) -> void:
+	if rig and rig!=render_model:
+		var travel=basis.inverse()*(global_position-previous_root.origin)/maxf(.0001,dt)
+		rig.step(self,dt,travel,angle_difference(previous_root.basis.get_euler().y,rotation.y))
+		previous_root=global_transform
 	var blend := 1.0-exp(-22.0*dt)
 	mover += dt*speed*2.25
 	recoil = move_toward(recoil,0.0,dt*6.8)
@@ -258,10 +295,17 @@ func animate(dt: float) -> void:
 	draw_time = maxf(0,draw_time-dt)
 	inspect = maxf(0,inspect-dt)
 	use_time = maxf(0,use_time-dt)
-	var showoff := sin(inspect*PI/1.6)
+	inspect_mix=lerpf(inspect_mix,sin(inspect*PI/1.6),1.-exp(-21.*dt))
+	var showoff:float=inspect_mix
 	var rise := sin(draw_time/0.28*PI*0.5)
 	var toss := sin(clampf(use_time/.48,0,1)*PI)
 	if mine:
+		var motion_scale:float=.18 if visual and visual.reduce else 1.
+		var movement:float=motion_scale*(visual.weapon_sway*.01 if visual else 1.)
+		var view:float=motion_scale*(visual.camera_fx*.01 if visual else 1.)
+		var shake:float=motion_scale*(visual.shake*.01 if visual else .65)
+		kick=lerpf(kick,recoil,1.-exp(-dt*(48. if recoil>kick else 18.)))
+		var pulse:float=kick*movement
 		var alpha := 1.0-exp(-zoom_rate*dt)
 		var z := zoom()
 		alignment = lerpf(alignment,1.0 if z else 0.0,alpha)
@@ -272,17 +316,18 @@ func animate(dt: float) -> void:
 		camera.fov = rad_to_deg(2*atan(tan(deg_to_rad(base_fov)*0.5)/magnification))
 		bump=lerpf(bump,0.,1.-exp(-11.*dt))
 		inertia=inertia.lerp(Vector2.ZERO,1.-exp(-9.*dt))
-		camera.position.y=eye_y+(bump*sway+.012*absf(swing))*(1.-alignment)
-		camera.rotation.z=swing*.004*(1.-alignment)
+		camera.position.y=eye_y+(bump*sway+.012*absf(swing))*(1.-alignment)*view
+		camera.rotation.z=swing*.004*(1.-alignment)*view+kick*.009*shake*(1.-.8*alignment)
+		swing*=movement
 		camera.rotation.x = pitch
-		var idle := .0025*sin(breath*3.1)*sway
-		var palm := Vector3(.128+swing*.006-.094*showoff,-.133+absf(swing)*.005+idle-.062*rise-.047*reload_pose+.029*showoff+.033*toss,-.166+.012*recoil-.042*showoff-.072*toss)
-		var turn := Vector3(.03+recoil*.099*spec.motion+reload_pose*.59-rise*.5+toss*.72,.099+showoff*1.05,-reload_pose*.77+showoff*.43+rise*.34)
+		var idle := .0025*sin(breath*3.1)*sway*movement
+		var palm := Vector3(.128+swing*.006-.094*showoff,-.133+absf(swing)*.005+idle-.062*rise-.047*reload_pose+.029*showoff+.033*toss,-.166+.012*pulse-.042*showoff-.072*toss)
+		var turn := Vector3(.03+pulse*.099*spec.motion+reload_pose*.59-rise*.5+toss*.72,.099+showoff*1.05,-reload_pose*.77+showoff*.43+rise*.34)
 		hands.scale = Vector3.ONE*(.31 if spec.reach>.69 else .36)
 		if spec.id>=15: hands.scale = Vector3.ONE*.41
 		# The Resource controls each variant’s presentation and pace.
 		turn.z += (spec.motion-.92)*(.76*showoff+.5*reload_pose+.62*rise)
-		turn.y += sin(inspect*TAU/1.6)*.18*spec.motion
+		turn.y += sin(inspect*TAU/1.6)*showoff*.18*spec.motion
 		palm.z -= .045*showoff*spec.motion
 		palm.x += sin(PI*reload_left/spec.load_time)*.041*spec.motion
 		if gear.has_meta("hd"):
@@ -297,12 +342,12 @@ func animate(dt: float) -> void:
 				drop=rise
 			var focus=smoothstep(0.,1.,showoff)
 			var length_adjust=.052 if slot in [3,4,5] else 0.
-			palm=Vector3(.171+.008*swing-.096*focus,-.145+idle+.005*absf(swing)-.32*drop-.086*reload_pose-.081*run_pose+.052*focus,-.308-.09*focus-.048*reload_pose+.02*recoil-length_adjust)
-			turn=Vector3(.022+.077*recoil+.28*reload_pose-.44*drop-.28*run_pose,.139+.92*focus+.20*run_pose+sin(inspect*TAU/1.6)*.085,-.04-.43*reload_pose+.41*focus+.24*drop-.23*run_pose)
+			palm=Vector3(.171+.008*swing-.096*focus,-.145+idle+.005*absf(swing)-.32*drop-.086*reload_pose-.081*run_pose+.052*focus,-.308-.09*focus-.048*reload_pose+.026*pulse-length_adjust)
+			turn=Vector3(.022+.088*pulse+.28*reload_pose-.44*drop-.28*run_pose,.139+.92*focus+.20*run_pose+sin(inspect*TAU/1.6)*showoff*.085,-.04-.43*reload_pose+.41*focus+.24*drop-.23*run_pose)
 			hands.scale=Vector3.ONE
-			palm+=Vector3(-inertia.x,inertia.y-bump*.3,0)*sway
-			hands.position=palm.lerp(Vector3(0,-.164,-.279),alignment)
-			hands.rotation=turn.lerp(Vector3.ZERO,alignment)
+			palm+=Vector3(-inertia.x,inertia.y-bump*.3,0)*sway*movement
+			hands.position=palm.lerp(Vector3(0,-.164,-.279+.011*pulse),alignment)
+			hands.rotation=turn.lerp(Vector3(.017*pulse,0,0),alignment)
 			gear.visible=magnification<1.30 and (not is_instance_valid(old_item) or draw_time<.14)
 			var sk: Skeleton3D=gear.get_node(gear.get_meta("wrist"))
 			for finger in ["Index1L","Middle1L","Ring1L","Little1L","Thumb1L","Index1R","Index2L","Middle2L","Ring2L","Little2L","Thumb2L","Index2R"]:
@@ -314,7 +359,7 @@ func animate(dt: float) -> void:
 		if is_instance_valid(old_item):old_item.queue_free()
 		var sight := Vector3(0,-.164*hands.scale.y,-.19)
 		hands.position = palm.lerp(sight,alignment)
-		hands.rotation = turn.lerp(Vector3.ZERO,alignment)
+		hands.rotation = turn.lerp(Vector3(.017*pulse,0,0),alignment)
 		gear.visible = magnification<1.29
 	else:
 		var local_travel=transform.basis.inverse()*(position-render_model.global_position)*blend/maxf(dt,.0001)

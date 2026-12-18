@@ -50,7 +50,7 @@ func build():
 	txt("当前展示装备",995,607,137,25,13,C.muted)
 	turn(0)
 	line(48,672,1184)
-	txt("V 2.6",52,677,95,34,14,C.orange,0,true)
+	txt("V 2.7",52,677,95,34,14,C.orange,0,true)
 	txt("本机  /  "+g.local_ip,150,677,380,34,14,C.muted)
 	ico("mouse",563,685,17,C.muted)
 	txt("拖动旋转    ·    滚轮缩放",591,677,310,34,14,C.muted)

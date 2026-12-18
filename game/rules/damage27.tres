@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/damage_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+head = 2.5
+chest = 1.0
+abdomen = 1.1
+upper_arm = 0.8
+forearm = 0.75
+hand = 0.65
+thigh = 0.85
+shin = 0.7
+foot = 0.6
+helmet_ratio = 0.8
+armor_ratio = 1.0
+mode_percent = PackedInt32Array(100, 100, 100, 100, 100, 100)
